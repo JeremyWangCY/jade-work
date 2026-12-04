@@ -2,8 +2,8 @@
 
 `board.html` 读 `window.REVIEW_DATA`。三种来源，优先级从高到低：
 
-1. `?data=<文件名>.js` 显式指定
-2. 页面里拖入的 `.js` / `.json` 文件
+1. `?data=<文件名>.js` 显式指定（无参打开时不会自动探测同名文件，避免控制台 404）
+2. 页面里拖入或选择的 `.js` / `.json` 文件（支持 `window.REVIEW_DATA = {...}` 及标准 JSON）
 3. 拖入图片自动生成（无 issues）
 
 ---
@@ -136,7 +136,7 @@ window.REVIEW_DATA = {
 
 - 版本：`<meta.commit>`
 - 视口：<meta.viewports>
-- 统计：采纳 3/12，框 5 个（含评论 4），未处理 8，否决 1
+- 统计：采纳 3/12，框 5 个（含评论 4），未处理 9
 
 > 框坐标格式：`框N @ x,y · w×h px`，以截图左上角为原点。
 
@@ -152,15 +152,15 @@ window.REVIEW_DATA = {
 
 **问题清单：**
 
-- [x] `01-a` [HIGH] 采纳 — 主区空态
+- [x] `01-a` [HIGH] 采纳 — 主区空态 @ `x511 y326 · 503×52px`（相对 33.5%, 47.0%，尺寸 33.0%×7.5%）
   - 问题：…
   - 建议：…
 ```
 
-只有**勾选过、否决过、或写过备注**的条目才进导出。没表态等于「暂不改动」。
+用户画的所有框都会导出（未写备注的标为 `（无备注）`）；问题清单里只有**勾选过或写过备注**的条目才进导出，不勾选即忽略（暂不改动）。
 
 ### JSON
 
-`{ meta, exportedAt, overall, shots: [{ id, name, group, file, width, height, extra, regions: [{ index, px, norm, note }], issues: [{ id, sev, where, problem, fix, box, accepted, rejected, note, also }] }] }`
+`{ meta, exportedAt, shots: [{ id, name, group, file, width, height, extra, regions: [{ index, px, norm, note }], issues: [{ id, sev, where, problem, fix, box, px, accepted, note, also }] }] }`
 
 `regions` 是你画的框，`issues` 是清单里的条目，两者独立。`also` 列出该问题的重复出现位置及各自像素坐标。

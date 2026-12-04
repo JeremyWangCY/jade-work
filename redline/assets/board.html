@@ -3,354 +3,902 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UI 评审工作台</title>
+<meta name="color-scheme" content="light">
+<script>
+(function () {
+  try {
+    if (localStorage.getItem("redline::theme") === "dark") {
+      document.querySelector('meta[name="color-scheme"]').content = "dark";
+    }
+  } catch (e) {}
+})();
+</script>
+<title>Redline 评审板</title>
 <style>
   :root {
     color-scheme: light;
-    --page: #faf7f0; --panel: #ffffff; --raised: #f2ede2; --hover: #ece5d6;
-    --border: #ddd5c4; --text: #2b2620; --muted: #6c6356; --faint: #8a8072;
-    --accent: #246147; --accent-soft: #e3ede6; --accent-border: #9dbfab;
-    --danger: #b83b2c; --danger-soft: #fbe9e6;
-    --warn: #a86a1f; --warn-soft: #fbf0dd;
-    --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
-    --shadow-sm: 0 1px 2px rgba(43,38,32,.06);
-    --shadow-md: 0 4px 16px rgba(43,38,32,.10);
-    --fs-title: 15px; --fs-body: 13px; --fs-meta: 11.5px;
-    --dur: 140ms; --ease: cubic-bezier(.2,0,0,1);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+    /* 4 级清晰字号（零微字，最小 13.5px） */
+    --fs-display: 19px;
+    --fs-title: 16px;
+    --fs-body: 15px;
+    --fs-meta: 13.5px;
+
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --dur: 140ms;
+    --ease: cubic-bezier(.2, 0, 0, 1);
+
+    /* 暖纸浅色主题（默认 / AAA 高对比） */
+    --page: #faf7f2;
+    --panel: #ffffff;
+    --raised: #f0ebe2;
+    --hover: #e6e0d5;
+    --stage: #252320;
+    --stage-border: #3d3934;
+    --border: #cfc8bc;
+    --border-strong: #a59d8f;
+    --text: #1a1714;
+    --muted: #4a433b;
+
+    /* 单一主强调色：朱红 Redline */
+    --accent: #c4322b;
+    --accent-hover: #a1251f;
+    --accent-soft: #fceae9;
+    --accent-border: #e09a96;
+    --accent-fg: #ffffff;
+
+    /* 语义状态色 */
+    --ok: #1b6e4b;
+    --ok-soft: #e6f4ec;
+    --ok-border: #87bfa5;
+    --ok-pill-bg: #1b6e4b;
+    --ok-pill-fg: #ffffff;
+    --warn: #b45309;
+    --warn-soft: #fef3e2;
+    --warn-border: #dfb070;
+
+    /* 标注框双环外描边 */
+    --halo: rgba(255, 255, 255, .95);
+    --shadow-sm: 0 1px 2px rgba(26, 23, 20, .07);
+    --shadow-lg: 0 14px 36px rgba(0, 0, 0, .28);
   }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --page: #171614;
+    --panel: #211f1c;
+    --raised: #2c2925;
+    --hover: #36322d;
+    --stage: #100f0d;
+    --stage-border: #322f2a;
+    --border: #423e38;
+    --border-strong: #5e5850;
+    --text: #f5f2eb;
+    --muted: #c7bfb3;
+    --accent: #e8635c;
+    --accent-hover: #f27a73;
+    --accent-soft: #3d211f;
+    --accent-border: #873e3a;
+    --accent-fg: #ffffff;
+    --ok: #4cc38a;
+    --ok-soft: #1a3328;
+    --ok-border: #2f6b50;
+    --ok-pill-bg: #235c42;
+    --ok-pill-fg: #eefbf4;
+    --warn: #f0a33b;
+    --warn-soft: #362814;
+    --warn-border: #785320;
+    --halo: rgba(16, 15, 13, .95);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .32);
+    --shadow-lg: 0 16px 42px rgba(0, 0, 0, .58);
+  }
+
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; }
   body {
-    background: var(--page); color: var(--text);
-    font: var(--fs-body)/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
-    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    background: var(--page);
+    color: var(--text);
+    font: var(--fs-body)/1.6 var(--font-sans);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
   }
 
+  /* ── 顶栏 ── */
   .topbar {
-    flex: none; display: flex; align-items: center; gap: 9px;
-    height: 48px; padding: 0 14px;
-    background: var(--panel); border-bottom: 1px solid var(--border);
-    box-shadow: var(--shadow-sm); z-index: 20;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 58px;
+    padding: 0 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    z-index: 20;
   }
-  .topbar h1 { font-size: var(--fs-title); font-weight: 600; margin: 0; white-space: nowrap; }
-  .topbar .meta { font-size: var(--fs-meta); color: var(--faint); white-space: nowrap; }
+  .topbar h1 {
+    font-size: var(--fs-display);
+    font-weight: 600;
+    margin: 0;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 300px;
+  }
+  .topbar .meta {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .topbar .spacer { flex: 1; }
-  .save-state { font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 5px; }
-  .save-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-border); transition: background var(--dur) var(--ease); }
-  .save-dot.flash { background: var(--accent); }
-  .counter { font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .counter b { color: var(--accent); font-weight: 600; }
+  .save-state {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .save-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok-border);
+    transition: background var(--dur) var(--ease);
+  }
+  .save-dot.flash { background: var(--ok); }
+  .counter {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .counter b {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-weight: 700;
+  }
 
+  /* ── 按钮（大热区 ≥36px，高对比边框） ── */
   button {
-    font: inherit; font-size: var(--fs-meta); padding: 5px 11px; height: 28px;
-    border-radius: var(--radius-sm); border: 1px solid var(--border);
-    background: var(--panel); color: var(--text); cursor: pointer; white-space: nowrap;
+    font: 500 14px/1 var(--font-sans);
+    padding: 0 14px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
   }
-  button:hover { background: var(--hover); }
-  button:active { background: var(--raised); }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button:hover:not(:disabled) { background: var(--hover); }
+  button:active:not(:disabled) { background: var(--raised); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button:disabled { opacity: .42; cursor: not-allowed; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
-  button.primary:hover:not(:disabled) { background: #1c4e39; }
-  button.ghost { border-color: transparent; background: transparent; }
-  button.ghost:hover { background: var(--hover); }
-  button.tiny { height: 22px; padding: 0 8px; font-size: 10.5px; border-radius: 999px; }
-  button.danger-ghost { border-color: transparent; background: transparent; color: var(--faint); }
-  button.danger-ghost:hover { color: var(--danger); background: var(--danger-soft); }
+  button.primary {
+    height: 40px;
+    padding: 0 18px;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  button.ghost:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+  button.sm { height: 32px; padding: 0 11px; font-size: var(--fs-meta); }
+  button.danger-ghost { border-color: var(--border); background: transparent; color: var(--muted); }
+  button.danger-ghost:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
 
+  /* ── 主布局 ── */
   .layout { flex: 1; display: flex; min-height: 0; }
 
+  /* ── 左侧截图栏（256px，高条目 ≥44px） ── */
   .sidebar {
-    width: 218px; flex: none; border-right: 1px solid var(--border);
-    background: var(--panel); display: flex; flex-direction: column; min-height: 0;
+    width: 256px;
+    flex: none;
+    border-right: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
-  .sb-head { flex: none; padding: 9px 10px 7px; border-bottom: 1px solid var(--border); }
+  .sb-head {
+    flex: none;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
   .sb-head input {
-    font: inherit; font-size: var(--fs-meta); width: 100%; padding: 5px 8px;
-    border: 1px solid var(--border); border-radius: var(--radius-sm);
-    background: var(--page); color: var(--text);
+    font: var(--fs-body)/1 var(--font-sans);
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--page);
+    color: var(--text);
   }
-  .sb-head input:focus { outline: none; border-color: var(--accent); background: var(--panel); }
-  .sb-filters { display: flex; gap: 3px; margin-top: 6px; flex-wrap: wrap; }
-  .sb-filters button { height: 21px; padding: 0 7px; font-size: 10.5px; border-radius: 999px; }
-  .sb-filters button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-weight: 600; }
+  .sb-head input::placeholder { color: var(--muted); }
+  .sb-head input:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--panel); }
 
-  .sb-list { flex: 1; overflow: auto; padding: 6px; }
-  .sb-group { font-size: 10.5px; font-weight: 700; letter-spacing: .4px; color: var(--faint); padding: 8px 5px 4px; }
+  .sb-filters {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--raised);
+    border: 1px solid var(--border);
+  }
+  .sb-filters button {
+    height: 32px;
+    padding: 0 4px;
+    font-size: 13px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+  }
+  .sb-filters button[aria-pressed="true"] {
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .sb-list { flex: 1; overflow: auto; padding: 8px 10px; }
+  .sb-group {
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    color: var(--muted);
+    padding: 10px 6px 6px;
+  }
   .sb-item {
-    display: flex; align-items: center; gap: 6px; width: 100%;
-    padding: 5px 7px; border-radius: var(--radius-sm); border: 1px solid transparent;
-    background: transparent; cursor: pointer; text-align: left; height: auto;
-    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 10px;
+    margin-bottom: 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    height: auto;
   }
   .sb-item:hover { background: var(--hover); }
   .sb-item.on { background: var(--accent-soft); border-color: var(--accent-border); }
-  .sb-item.on .sb-no { background: var(--accent); color: #fff; }
+  .sb-item.on .sb-no { background: var(--accent); color: var(--accent-fg); }
+  .sb-row-top { display: flex; align-items: center; gap: 8px; width: 100%; }
   .sb-no {
-    flex: none; width: 22px; height: 18px; display: flex; align-items: center; justify-content: center;
-    font: 600 10px/1 ui-monospace, Consolas, monospace;
-    background: var(--raised); color: var(--muted); border-radius: 4px;
+    flex: none;
+    min-width: 28px;
+    height: 22px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 var(--fs-meta)/1 var(--font-mono);
+    background: var(--raised);
+    color: var(--text);
+    border-radius: 5px;
   }
-  .sb-name { flex: 1; min-width: 0; font-size: var(--fs-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sb-flags { flex: none; display: flex; gap: 2px; align-items: center; }
-  .sb-dot { width: 6px; height: 6px; border-radius: 50%; }
-  .sb-dot.reg { background: var(--accent); }
-  .sb-dot.acc { background: #d9822b; }
-  .sb-dot.crit { background: var(--danger); }
-  .sb-dot.done { background: var(--accent-border); }
-  .sb-count { font: 600 10px/1 ui-monospace, Consolas, monospace; color: var(--faint); }
+  .sb-name {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-body);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sb-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 36px;
+    font-size: 13px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .sb-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    background: var(--raised);
+    color: var(--text);
+  }
+  .sb-tag.num { font-family: var(--font-mono); }
+  .sb-tag.reg { background: var(--accent-soft); color: var(--accent); }
+  .sb-tag.done { background: var(--ok-soft); color: var(--ok); }
+  .sb-tag.crit { background: var(--accent); color: var(--accent-fg); }
 
+  /* ── 中间工作区 + 暗灰画布台 ── */
   .work { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .work-head {
-    flex: none; display: flex; align-items: center; gap: 9px;
-    padding: 9px 14px; border-bottom: 1px solid var(--border); background: var(--panel);
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
   }
   .work-no {
-    font: 600 var(--fs-meta)/1 ui-monospace, Consolas, monospace;
-    color: var(--accent); background: var(--accent-soft); padding: 4px 7px; border-radius: var(--radius-sm);
+    font: 700 var(--fs-meta)/1 var(--font-mono);
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 5px 9px;
+    border-radius: 6px;
   }
-  .work-name { font-size: var(--fs-title); font-weight: 600; }
+  .work-name {
+    font-size: var(--fs-title);
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .work-file {
-    font: var(--fs-meta)/1 ui-monospace, Consolas, monospace;
-    color: var(--faint);
+    font: var(--fs-meta)/1 var(--font-mono);
+    color: var(--muted);
     min-width: 0;
     max-width: 320px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .invalid-flag { font-size: var(--fs-meta); color: var(--danger); background: var(--danger-soft); border: 1px solid #efc9c2; padding: 1px 6px; border-radius: 999px; }
+  .invalid-flag {
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
   .work-head .spacer { flex: 1; }
-  .nav-btn { height: 26px; padding: 0 9px; }
+  .nav-btn { height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; }
 
   .work-body { flex: 1; display: flex; min-height: 0; }
-  .pane-img { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 10px 12px; gap: 7px; overflow: auto; }
-  .pane-side { width: 350px; flex: none; border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
-  .side-scroll { flex: 1; overflow: auto; padding: 10px 12px; }
-
-  .canvas-wrap {
-    position: relative; border: 1px solid var(--border); border-radius: var(--radius-md);
-    overflow: hidden; background: var(--raised); user-select: none;
-    width: fit-content; max-width: 100%; margin-inline: auto; flex: none;
+  .pane-img {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--stage);
   }
-  .canvas-wrap img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 140px); pointer-events: none; }
+  .canvas-tools {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 8px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .zoom-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--raised);
+    border: 1px solid var(--border);
+  }
+  .zoom-group button {
+    height: 30px;
+    min-width: 34px;
+    padding: 0 9px;
+    font-size: var(--fs-meta);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+  }
+  .zoom-group button:hover:not(:disabled) { background: var(--hover); }
+  .zoom-group button[aria-pressed="true"] {
+    background: var(--panel);
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+  }
+  .zoom-pct { font-family: var(--font-mono); min-width: 58px; }
+
+  .legend {
+    display: inline-flex;
+    gap: 14px;
+    font-size: var(--fs-meta);
+    color: var(--text);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .legend i { display: inline-block; width: 16px; height: 12px; border-radius: 3px; }
+  .legend .mine { border: 2.5px solid var(--accent); background: var(--accent-soft); }
+  .legend .ai { border: 2px dashed var(--warn); background: var(--warn-soft); }
+  .legend .dup { border: 2px dotted var(--muted); background: var(--raised); }
+  .canvas-tools .spacer { flex: 1; }
+
+  .stage-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    padding: 20px;
+  }
+  .canvas-wrap {
+    position: relative;
+    margin: auto;
+    border: 1px solid var(--stage-border);
+    border-radius: var(--radius-md);
+    overflow: visible;
+    background: #ffffff;
+    box-shadow: var(--shadow-lg);
+    user-select: none;
+    width: fit-content;
+    flex: none;
+  }
+  .canvas-wrap img {
+    display: block;
+    border-radius: var(--radius-md);
+    pointer-events: none;
+  }
+  .canvas-wrap.fit img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(100vh - 200px);
+  }
   .region-layer { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
 
+  /* ── 高对比双环标注框 + 26px 粗角标 ── */
   .region-box {
-    position: absolute; border: 2px solid var(--accent); background: rgba(36,97,71,.10);
-    border-radius: 3px; cursor: pointer;
-    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+    position: absolute;
+    border: 3px solid var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    box-shadow: 0 0 0 2px var(--halo);
+    border-radius: 4px;
+    cursor: crosshair;
+    transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
   }
-  .region-box:hover { background: rgba(36,97,71,.20); }
-  .region-box.sel { border-color: var(--danger); background: rgba(184,59,44,.14); }
-  .region-box.hl { box-shadow: 0 0 0 3px rgba(36,97,71,.35); background: rgba(36,97,71,.24); }
-  .region-box.sel.hl { box-shadow: 0 0 0 3px rgba(184,59,44,.35); }
+  .region-box.temp { pointer-events: none; z-index: 50; }
+  .region-box:hover, .region-box.hl {
+    background: color-mix(in oklab, var(--accent) 24%, transparent);
+    box-shadow: 0 0 0 2px var(--halo), 0 0 0 5px var(--accent);
+  }
+  .region-box.sel {
+    background: color-mix(in oklab, var(--accent) 22%, transparent);
+    box-shadow: 0 0 0 2px var(--halo), 0 0 0 5px var(--accent);
+  }
 
   .issue-box {
-    position: absolute; border: 1.5px dashed var(--warn); background: rgba(168,106,31,.07);
-    border-radius: 3px; cursor: pointer; pointer-events: auto;
-    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+    position: absolute;
+    border: 2.5px dashed var(--warn);
+    background: color-mix(in oklab, var(--warn) 13%, transparent);
+    box-shadow: 0 0 0 2px var(--halo);
+    border-radius: 4px;
+    cursor: crosshair;
+    pointer-events: auto;
+    transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
   }
-  .issue-box:hover { background: rgba(168,106,31,.20); }
-  .issue-box.hl { background: rgba(168,106,31,.26); box-shadow: 0 0 0 3px rgba(168,106,31,.30); }
-  .issue-box.acc { border-color: var(--accent); border-style: solid; background: rgba(36,97,71,.09); }
-  .issue-box.acc.hl { background: rgba(36,97,71,.22); box-shadow: 0 0 0 3px rgba(36,97,71,.30); }
-  .issue-box.rej { opacity: .30; }
-  .issue-box.crit { border-color: var(--danger); border-width: 2px; background: rgba(184,59,44,.08); }
-  .issue-box.crit.hl { background: rgba(184,59,44,.22); box-shadow: 0 0 0 3px rgba(184,59,44,.30); }
-  .issue-box.alias { border-color: var(--faint); border-style: dotted; background: rgba(108,99,86,.07); }
-  .issue-box.alias.hl { background: rgba(108,99,86,.20); box-shadow: 0 0 0 3px rgba(108,99,86,.25); }
-  .issue-box.alias .badge { background: var(--faint); }
+  .issue-box:hover, .issue-box.hl, .issue-box.sel {
+    background: color-mix(in oklab, var(--warn) 24%, transparent);
+    box-shadow: 0 0 0 2px var(--halo), 0 0 0 5px var(--warn);
+  }
+  .issue-box.acc {
+    border: 3px solid var(--ok);
+    background: color-mix(in oklab, var(--ok) 14%, transparent);
+  }
+  .issue-box.acc.hl, .issue-box.acc.sel {
+    background: color-mix(in oklab, var(--ok) 24%, transparent);
+    box-shadow: 0 0 0 2px var(--halo), 0 0 0 5px var(--ok);
+  }
+  .issue-box.crit {
+    border: 3px solid var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+  .issue-box.crit.hl, .issue-box.crit.sel {
+    box-shadow: 0 0 0 2px var(--halo), 0 0 0 5px var(--accent);
+  }
+  .issue-box.alias {
+    border: 2.5px dotted #4a433b;
+    background: rgba(74, 67, 59, .15);
+  }
+  .issue-box.alias.acc {
+    border: 2.5px dashed var(--ok);
+    background: color-mix(in oklab, var(--ok) 14%, transparent);
+  }
+  .issue-box.alias.hl, .issue-box.alias.sel {
+    box-shadow: 0 0 0 2px var(--halo), 0 0 0 5px #4a433b;
+  }
 
   .badge {
-    position: absolute; top: -8px; left: -8px; min-width: 17px; height: 17px; padding: 0 4px;
-    display: flex; align-items: center; justify-content: center;
-    font: 600 10px/1 ui-monospace, Consolas, monospace;
-    border-radius: 999px; box-shadow: var(--shadow-sm); color: #fff;
+    position: absolute;
+    top: -13px;
+    left: -12px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 13px/1 var(--font-mono);
+    border-radius: 999px;
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 0 0 2px var(--halo), 0 2px 6px rgba(0, 0, 0, .30);
   }
   .region-box .badge { background: var(--accent); }
-  .region-box.sel .badge { background: var(--danger); }
   .issue-box .badge { background: var(--warn); }
-  .issue-box.acc .badge { background: var(--accent); }
-  .issue-box.crit .badge { background: var(--danger); }
+  .issue-box.acc .badge { background: var(--ok); }
+  .issue-box.crit .badge { background: var(--accent); }
+  .issue-box.alias .badge { background: #3f3932; }
+  .issue-box.alias.acc .badge { background: var(--ok); }
 
-  .drawing-hint {
-    position: absolute; left: 8px; bottom: 8px;
-    background: rgba(43,38,32,.82); color: #fff; font-size: 10.5px;
-    padding: 3px 8px; border-radius: 999px; pointer-events: none;
-    transition: opacity var(--dur) var(--ease);
+  /* ── 右侧检查器（420px 宽，大字号 + 大输入框） ── */
+  .pane-side {
+    width: 420px;
+    flex: none;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--panel);
   }
-  .drawing-hint.off { opacity: 0; }
+  .side-scroll { flex: 1; overflow: auto; padding: 16px; }
 
-  .canvas-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: none; }
-  .canvas-tools .tip { font-size: var(--fs-meta); color: var(--faint); }
-  .legend { display: flex; gap: 10px; font-size: 10.5px; color: var(--muted); align-items: center; }
-  .legend i { display: inline-block; width: 12px; height: 9px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
-  .legend .mine { border: 2px solid var(--accent); background: rgba(36,97,71,.12); }
-  .legend .ai { border: 1.5px dashed var(--warn); background: rgba(168,106,31,.08); }
-  .legend .dup { border: 1.5px dotted var(--faint); background: rgba(108,99,86,.08); }
-
-  .block { margin-bottom: 14px; }
+  .block { margin-bottom: 20px; }
   .block-head {
-    display: flex; align-items: center; gap: 7px;
-    font-size: var(--fs-meta); font-weight: 600; color: var(--muted); margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-title);
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
   }
   .block-head::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-  .block-head .n { color: var(--accent); }
+  .block-head .n {
+    font: 700 var(--fs-meta)/1 var(--font-mono);
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--accent);
+  }
 
   .region-item {
-    display: flex; gap: 8px; align-items: flex-start;
-    border: 1px solid var(--accent-border); background: var(--accent-soft);
-    border-radius: var(--radius-md); padding: 7px 9px; margin-bottom: 6px;
-    transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-  }
-  .region-item.sel { border-color: var(--danger); background: var(--danger-soft); }
-  .region-item.hl { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(36,97,71,.16); }
-  .region-num {
-    flex: none; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
-    background: var(--accent); color: #fff; font: 600 10.5px/1 ui-monospace, Consolas, monospace;
-    border-radius: 999px; margin-top: 1px;
-  }
-  .region-item.sel .region-num { background: var(--danger); }
-  .region-main { flex: 1; min-width: 0; }
-  .coord {
-    font: var(--fs-meta)/1.3 ui-monospace, Consolas, monospace; color: var(--muted);
-    margin-bottom: 4px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
-  }
-  .coord .jump { color: var(--accent); cursor: pointer; text-decoration: underline; font-size: 10.5px; }
-  .region-main textarea { min-height: 32px; height: 32px; font-size: var(--fs-body); background: var(--panel); }
-  .region-main textarea:focus, .region-main textarea:not(:placeholder-shown) { height: 60px; }
-
-  .issue {
-    border: 1px solid var(--border); border-radius: var(--radius-md);
-    padding: 8px 9px; background: var(--panel); margin-bottom: 6px;
-    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-  }
-  .issue:hover { background: #fcfaf6; }
-  .issue.hl { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(168,106,31,.16); }
-  .issue.sel { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(168,106,31,.30); }
-  .issue.accepted { background: var(--accent-soft); border-color: var(--accent-border); }
-  .issue.accepted.hl { box-shadow: 0 0 0 2px rgba(36,97,71,.20); }
-  .issue.rejected { opacity: .5; }
-  .issue.alias { background: var(--raised); border-style: dashed; padding: 6px 9px; }
-  .issue.alias:hover { background: var(--hover); }
-  .issue-ref { margin: 3px 0 0 23px; font-size: 10.5px; color: var(--faint); }
-  .issue-ref .ref-link {
-    color: var(--accent); cursor: pointer; text-decoration: underline;
-    background: none; border: none; padding: 0; height: auto; font: inherit; font-size: 10.5px;
-  }
-  .issue-ref .ref-link:hover { background: none; }
-  .alias-note { font-size: 10.5px; color: var(--faint); font-weight: 400; }
-  .issue-row { display: flex; align-items: flex-start; gap: 7px; }
-  .issue-row input[type="checkbox"] {
-    appearance: none; flex: none; width: 16px; height: 16px; margin: 2px 0 0;
-    border: 1.5px solid var(--faint); border-radius: 4px; background: var(--panel);
-    cursor: pointer; position: relative;
-    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
-  }
-  .issue-row input[type="checkbox"]:hover { border-color: var(--accent); }
-  .issue-row input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
-  .issue-row input[type="checkbox"]:checked::after {
-    content: ""; position: absolute; left: 4.5px; top: 1px; width: 4px; height: 8px;
-    border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
-  }
-  .issue-row input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .issue-body { flex: 1; min-width: 0; }
-  .issue-title { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 3px; }
-  .issue-id { font: 600 var(--fs-meta)/1 ui-monospace, Consolas, monospace; color: var(--faint); }
-  .sev { font-size: 10px; font-weight: 700; letter-spacing: .3px; padding: 2px 5px; border-radius: 3px; }
-  .sev.critical { background: var(--danger); color: #fff; }
-  .sev.high { background: #d9822b; color: #fff; }
-  .sev.medium { background: var(--warn-soft); color: var(--warn); border: 1px solid #e6cfa5; }
-  .sev.low { background: var(--raised); color: var(--muted); }
-  .issue-where { font-size: var(--fs-meta); color: var(--muted); }
-  .issue-problem { margin: 3px 0 3px; font-size: var(--fs-meta); }
-  .issue-fix { color: var(--accent); font-size: var(--fs-meta); }
-  .issue-fix::before { content: "→ "; font-weight: 600; }
-  .jump-btn {
-    margin-left: auto; color: var(--accent); cursor: pointer; text-decoration: underline;
-    font-size: 10.5px; background: none; border: none; padding: 0; height: auto;
-  }
-  .jump-btn:hover { background: none; color: var(--accent); }
-  .reject-btn { flex: none; height: 20px; padding: 0 6px; font-size: 10px; }
-
-  textarea {
-    font: inherit; font-size: var(--fs-body); width: 100%; padding: 6px 8px;
-    border: 1px solid var(--border); border-radius: var(--radius-sm);
-    background: var(--page); color: var(--text); resize: vertical; min-height: 26px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    background: var(--panel);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    margin-bottom: 10px;
     transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
   }
-  textarea::placeholder { color: var(--faint); }
-  textarea:focus { outline: none; border-color: var(--accent); background: var(--panel); }
-  textarea.issue-note { margin-top: 5px; min-height: 24px; height: 24px; font-size: var(--fs-meta); }
-  textarea.issue-note:focus, textarea.issue-note:not(:placeholder-shown) { height: 46px; }
-  .extra textarea { min-height: 52px; }
+  .region-item.sel, .region-item.hl { border-color: var(--accent); background: var(--accent-soft); }
+  .region-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .region-num {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font: 700 13.5px/1 var(--font-mono);
+    border-radius: 999px;
+  }
+  .coord-text {
+    font: var(--fs-meta)/1.3 var(--font-mono);
+    color: var(--muted);
+  }
+  .region-head .spacer { flex: 1; }
 
-  .modal { position: fixed; inset: 0; z-index: 300; background: rgba(20,17,14,.55); display: none; align-items: center; justify-content: center; padding: 22px; }
+  .issue {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    background: var(--panel);
+    margin-bottom: 10px;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  }
+  .issue:hover { border-color: var(--border-strong); }
+  .issue.hl, .issue.sel { border-color: var(--warn); background: var(--warn-soft); }
+  .issue.accepted { border-left-color: var(--ok); background: var(--ok-soft); border-color: var(--ok-border); }
+  .issue.alias { border-style: dashed; border-left-style: solid; background: var(--page); }
+
+  .issue-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .issue-id { font: 700 var(--fs-meta)/1 var(--font-mono); color: var(--muted); }
+  .sev {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .sev.critical { background: var(--accent); color: var(--accent-fg); }
+  .sev.high { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+  .sev.medium { background: var(--raised); color: var(--text); border: 1px solid var(--border-strong); }
+  .sev.low { background: var(--raised); color: var(--muted); border: 1px solid var(--border); }
+  .issue-where { font-size: var(--fs-title); font-weight: 600; color: var(--text); }
+  .issue-problem { margin: 4px 0 6px; font-size: var(--fs-body); color: var(--text); }
+  .issue-fix { color: var(--ok); font-size: var(--fs-body); font-weight: 500; margin-bottom: 8px; }
+  .issue-fix::before { content: "→ "; font-weight: 700; }
+
+  .issue-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+    flex-wrap: wrap;
+  }
+  .check-label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--panel);
+    color: var(--text);
+    font-size: var(--fs-body);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .check-label:hover { background: var(--hover); }
+  .check-label input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+  }
+  .check-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    opacity: .42;
+    transition: opacity var(--dur) var(--ease);
+  }
+  .check-label:has(input:checked) {
+    background: var(--ok-pill-bg);
+    border-color: var(--ok-border);
+    color: var(--ok-pill-fg);
+  }
+  .check-label:has(input:checked):hover { filter: brightness(1.06); }
+  .check-label:has(input:checked) .check-icon { opacity: 1; }
+  .check-label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .link-btn {
+    margin-left: auto;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+  }
+  .link-btn:hover { background: var(--accent-soft); }
+
+  .issue-ref { margin-top: 6px; font-size: var(--fs-meta); color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ref-link {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: 600 var(--fs-meta)/1 var(--font-mono);
+    border-radius: 6px;
+  }
+
+  /* ── 宽敞大字号输入框（始终可见，不缩成细缝） ── */
+  textarea {
+    font: var(--fs-body)/1.55 var(--font-sans);
+    width: 100%;
+    min-height: 72px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--page);
+    color: var(--text);
+    resize: vertical;
+  }
+  textarea::placeholder { color: var(--muted); }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--panel); }
+
+  /* ── 导出弹窗 ── */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(16, 15, 13, .60);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
   .modal.on { display: flex; }
-  .modal-box { background: var(--panel); border-radius: var(--radius-lg); width: min(980px,100%); max-height: 84vh; display: flex; flex-direction: column; box-shadow: var(--shadow-md); border: 1px solid var(--border); }
-  .modal-head { display: flex; align-items: center; gap: 8px; padding: 11px 15px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-  .modal-head h3 { margin: 0; font-size: var(--fs-title); }
+  .modal-box {
+    background: var(--panel);
+    border-radius: var(--radius-lg);
+    width: min(980px, 100%);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .modal-head h3 { margin: 0; font-size: var(--fs-display); font-weight: 600; }
   .modal-head .spacer { flex: 1; }
-  .modal-body { padding: 13px 15px; overflow: auto; }
-  .modal-body textarea { min-height: 46vh; font: var(--fs-meta)/1.5 ui-monospace, Consolas, monospace; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
-  .hint { font-size: var(--fs-meta); color: var(--faint); margin: 0 0 8px; }
+  .modal-body { padding: 16px 18px; overflow: auto; }
+  .modal-body textarea {
+    min-height: 48vh;
+    font: 14px/1.6 var(--font-mono);
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+  }
+  .hint { font-size: var(--fs-meta); color: var(--muted); margin: 0 0 10px; }
 
   .toast {
-    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 12px);
-    background: var(--text); color: #fff; padding: 8px 16px; border-radius: 999px;
-    font-size: var(--fs-meta); opacity: 0; pointer-events: none; z-index: 400;
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 12px);
+    background: var(--text);
+    color: var(--panel);
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 400;
     transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
   }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
-  .empty-note { padding: 8px 10px; color: var(--faint); font-size: var(--fs-meta); background: var(--raised); border-radius: var(--radius-sm); }
-  .no-data code, .boot code { background: var(--raised); padding: 1px 5px; border-radius: 3px; font-size: var(--fs-meta); }
+  .empty-note {
+    padding: 12px 14px;
+    color: var(--muted);
+    font-size: var(--fs-meta);
+    background: var(--raised);
+    border-radius: var(--radius-sm);
+  }
+  .boot code { background: var(--raised); padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: var(--fs-meta); }
 
-  /* 导入态：没有预置数据时，把截图拖进来就能开始 */
-  .boot { max-width: 520px; margin: 0 auto; padding: 88px 24px; text-align: center; }
-  .boot h2 { margin: 0 0 6px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
-  .boot > p { margin: 0 0 20px; color: var(--muted); font-size: var(--fs-body); }
+  /* ── 导入态（大字大按钮） ── */
+  .boot-wrap { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .boot { width: min(560px, 100%); text-align: center; }
+  .boot h2 { margin: 0 0 10px; font-size: 24px; font-weight: 700; }
+  .boot > p { margin: 0 0 22px; color: var(--muted); font-size: var(--fs-body); }
+  .boot-err {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    font-size: var(--fs-meta);
+    font-weight: 500;
+  }
   .boot-drop {
-    display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center;
-    min-height: 148px; padding: 20px; margin-bottom: 14px;
-    background: var(--panel); border: 1px dashed var(--border); border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-height: 184px;
+    padding: 24px;
+    margin-bottom: 18px;
+    background: var(--panel);
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
     transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
   }
-  .boot-drop:hover { border-color: var(--accent-border); background: var(--accent-soft); }
-  .boot-drop strong { font-size: var(--fs-body); font-weight: 550; }
+  .boot-drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .boot-drop strong { font-size: var(--fs-title); font-weight: 600; }
   .boot-drop small { color: var(--muted); font-size: var(--fs-meta); }
-  .boot-actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 18px; }
+  .boot-actions { display: flex; gap: 12px; justify-content: center; margin-bottom: 18px; flex-wrap: wrap; }
   .boot-btn {
-    display: inline-flex; align-items: center; height: 30px; padding: 0 14px;
-    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm);
-    font-size: var(--fs-meta); cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 20px;
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
   }
   .boot-btn:hover { background: var(--hover); }
-  .boot-hint { margin: 0; color: var(--faint); font-size: var(--fs-meta); }
+  .boot-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .boot-btn.primary:hover { background: var(--accent-hover); }
+  .boot-hint { margin: 0; color: var(--muted); font-size: var(--fs-meta); }
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <h1 id="pageTitle">UI 评审工作台</h1>
+  <h1 id="pageTitle">Redline 评审板</h1>
   <span class="meta" id="metaLine"></span>
   <span class="spacer"></span>
   <span class="save-state"><i class="save-dot" id="saveDot"></i><span id="saveText">自动保存</span></span>
   <span class="counter" id="counter"></span>
-  <button class="ghost" id="btnReset">重置</button>
-  <button class="primary" id="btnExport">导出</button>
+  <button id="btnTheme" type="button" title="切换浅色或深色主题">深色</button>
+  <button class="ghost" id="btnReset" type="button">重置</button>
+  <button class="primary" id="btnExport" type="button">导出</button>
 </div>
 
 <div class="layout">
   <aside class="sidebar">
     <div class="sb-head">
-      <input id="search" type="search" placeholder="搜索截图或问题…">
-      <div class="sb-filters" id="filters">
-        <button data-filter="all" aria-pressed="true">全部</button>
-        <button data-filter="todo" aria-pressed="false">待处理</button>
-        <button data-filter="framed" aria-pressed="false">有框</button>
-        <button data-filter="done" aria-pressed="false">已完成</button>
+      <input id="search" type="search" placeholder="搜索截图或问题">
+      <div class="sb-filters" id="filters" role="group" aria-label="筛选截图">
+        <button type="button" data-filter="all" aria-pressed="true">全部</button>
+        <button type="button" data-filter="todo" aria-pressed="false">待办</button>
+        <button type="button" data-filter="framed" aria-pressed="false">有框</button>
+        <button type="button" data-filter="done" aria-pressed="false">完成</button>
       </div>
     </div>
     <div class="sb-list" id="sbList"></div>
@@ -363,20 +911,27 @@
       <span class="invalid-flag" id="wInvalid" style="display:none">截图无效</span>
       <span class="work-file" id="wFile"></span>
       <span class="spacer"></span>
-      <button class="nav-btn" id="btnPrev">← 上一张</button>
-      <button class="nav-btn" id="btnNext">下一张 →</button>
+      <button class="nav-btn" id="btnPrev" type="button">← 上一张</button>
+      <button class="nav-btn" id="btnNext" type="button">下一张 →</button>
     </div>
     <div class="work-body">
       <div class="pane-img" id="paneImg">
         <div class="canvas-tools">
-          <button class="tiny" id="btnClearRegions">清空我的框</button>
+          <div class="zoom-group" role="group" aria-label="画布缩放">
+            <button type="button" id="btnZoomFit" aria-pressed="true">适应</button>
+            <button type="button" id="btnZoomOut" title="缩小">−</button>
+            <button type="button" id="btnZoomReset" class="zoom-pct" title="恢复 100%">100%</button>
+            <button type="button" id="btnZoomIn" title="放大">+</button>
+          </div>
           <span class="legend">
             <span><i class="mine"></i>我的框</span>
-            <span><i class="ai"></i>我挑的问题</span>
+            <span><i class="ai"></i>问题清单</span>
             <span><i class="dup"></i>重复出现</span>
           </span>
-          <span class="tip">拖拽画框 · 点框定位到条目 · 悬停联动</span>
+          <span class="spacer"></span>
+          <button class="sm" id="btnClearRegions" type="button">清空框</button>
         </div>
+        <div class="stage-scroll" id="stageScroll"></div>
       </div>
       <div class="pane-side">
         <div class="side-scroll" id="sideScroll"></div>
@@ -390,10 +945,10 @@
     <div class="modal-head">
       <h3>导出结果</h3>
       <span class="spacer"></span>
-      <button id="btnCopy">复制</button>
-      <button id="btnDownloadMd">下载 .md</button>
-      <button id="btnDownloadJson">下载 .json</button>
-      <button class="ghost" id="btnCloseModal">关闭</button>
+      <button id="btnCopy" type="button">复制</button>
+      <button id="btnDownloadMd" type="button">下载 .md</button>
+      <button id="btnDownloadJson" type="button">下载 .json</button>
+      <button class="ghost" id="btnCloseModal" type="button">关闭</button>
     </div>
     <div class="modal-body">
       <p class="hint" id="modalHint"></p>
@@ -406,13 +961,12 @@
 
 <script>
 /* 数据源（按优先级）：
-   1. ?data=<file.js>      同目录的数据文件
-   2. board-data.js        约定文件名，存在则加载
-   3. 页面上手动拖入图片 / 数据文件
-   三者都没有时进入导入态。 */
+   1. ?boot=1              从导入态暂存的 sessionStorage 恢复
+   2. ?data=<file.js>      显式指定的数据文件（避免无参打开时探测产生 404）
+   3. 页面上手动拖入图片或 .js / .json 数据文件
+   都没有时进入导入态。 */
 (function () {
   const q = new URLSearchParams(location.search);
-  /* 从导入态带图重载：先读回 sessionStorage */
   if (q.get("boot") === "1") {
     try {
       const raw = sessionStorage.getItem("redline::boot");
@@ -420,17 +974,45 @@
     } catch (e) { /* 落到下面继续尝试文件 */ }
   }
   const explicit = q.get("data");
-  /* 只有显式给了 ?data= 才去加载数据文件：
-     否则同目录探测 board-data.js 会在控制台留一条 404，而多数时候用户是直接拖图的 */
   if (!explicit) return;
-  const src = explicit;
+  window.__BOARD_DATA_SRC__ = explicit;
   const s = document.createElement("script");
-  s.src = src;
+  s.src = explicit;
   s.onerror = function () { window.__BOARD_NO_DATA__ = true; };
   document.head.appendChild(s);
 })();
 </script>
 <script>
+/* 主题切换：默认浅色，仅当用户手动切换为深色时持久化到 localStorage */
+(function () {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  function currentTheme() {
+    return meta.content === "dark" ? "dark" : "light";
+  }
+  function syncThemeBtn() {
+    const btn = document.getElementById("btnTheme");
+    if (!btn) return;
+    btn.textContent = currentTheme() === "dark" ? "浅色" : "深色";
+  }
+  function toggleTheme() {
+    const target = currentTheme() === "dark" ? "light" : "dark";
+    meta.content = target;
+    try {
+      if (target === "dark") localStorage.setItem("redline::theme", "dark");
+      else localStorage.removeItem("redline::theme");
+    } catch (e) {}
+    syncThemeBtn();
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key === "redline::theme") {
+      meta.content = e.newValue === "dark" ? "dark" : "light";
+      syncThemeBtn();
+    }
+  });
+  window.__REDLINE_SYNC_THEME__ = syncThemeBtn;
+  window.__REDLINE_TOGGLE_THEME__ = toggleTheme;
+})();
+
 /* 数据可能是异步 <script> 加载的，等 load 之后再读 window.REVIEW_DATA */
 window.addEventListener("load", function () { boot(); });
 if (document.readyState === "complete") boot();
@@ -440,27 +1022,40 @@ function boot() {
   if (window.__REDLINE_BOOTED__) return;
   window.__REDLINE_BOOTED__ = true;
 
-  const DATA = (window.REVIEW_DATA && window.REVIEW_DATA.shots) || null;
+  const DATA = (window.REVIEW_DATA && Array.isArray(window.REVIEW_DATA.shots) && window.REVIEW_DATA.shots.length)
+    ? window.REVIEW_DATA.shots
+    : null;
   const META = (window.REVIEW_DATA && window.REVIEW_DATA.meta) || {};
   const IMG_DIR = META.dir || "";
 
   if (!DATA) {
-    document.body.innerHTML = `
+    const appNodes = [...document.body.children];
+    appNodes.forEach((n) => { n.hidden = true; });
+    const wrap = document.createElement("div");
+    wrap.className = "boot-wrap";
+    const errHtml = window.__BOARD_NO_DATA__
+      ? `<p class="boot-err">未能加载数据文件 <code>${String(window.__BOARD_DATA_SRC__ || "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]))}</code>，请检查路径或直接拖入文件。</p>`
+      : "";
+    wrap.innerHTML = `
       <div class="boot">
-        <h2>Redline</h2>
-        <p>把截图拖进来开始挑刺，或载入一份 <code>board-data.js</code>。</p>
+        <h2>Redline 评审板</h2>
+        <p>拖入截图即可开始标注，或载入 <code>.js</code> / <code>.json</code> 数据文件。</p>
+        ${errHtml}
         <div class="boot-drop" id="bootDrop">
-          <strong>拖入 PNG / JPG</strong>
-          <small>可以一次拖多张，按文件名排序</small>
+          <strong>把 PNG / JPG 或数据文件拖到这里</strong>
+          <small>支持多张截图按文件名排序，也支持直接拖入 board-data.js</small>
         </div>
         <div class="boot-actions">
-          <label class="boot-btn">选择图片<input type="file" id="bootImgs" accept="image/*" multiple hidden></label>
-          <label class="boot-btn">载入数据 .js<input type="file" id="bootData" accept=".js,.json,application/json" hidden></label>
+          <label class="boot-btn primary">选择图片<input type="file" id="bootImgs" accept="image/*" multiple hidden></label>
+          <label class="boot-btn">载入数据 .js / .json<input type="file" id="bootData" accept=".js,.json,application/json" hidden></label>
         </div>
-        <p class="boot-hint">数据格式：<code>window.REVIEW_DATA = { meta, shots }</code>，见仓库 <code>references/data-format.md</code>。</p>
+        <p class="boot-hint">带数据打开：<code>board.html?data=board-data.js</code></p>
       </div>`;
-    document.querySelector(".boot").addEventListener("dragover", (e) => { e.preventDefault(); });
-    document.querySelector(".boot").addEventListener("drop", (e) => {
+    document.body.appendChild(wrap);
+
+    const bootEl = wrap.querySelector(".boot");
+    bootEl.addEventListener("dragover", (e) => { e.preventDefault(); });
+    bootEl.addEventListener("drop", (e) => {
       e.preventDefault();
       const files = [...e.dataTransfer.files];
       const imgs = files.filter((f) => f.type.startsWith("image/"));
@@ -470,21 +1065,52 @@ function boot() {
     });
     document.getElementById("bootImgs").addEventListener("change", (e) => {
       const imgs = [...e.target.files].filter((f) => f.type.startsWith("image/"));
+      e.target.value = "";
       if (imgs.length) startFromImages(imgs);
     });
     document.getElementById("bootData").addEventListener("change", (e) => {
       const f = e.target.files[0];
+      e.target.value = "";
       if (f) readDataFile(f);
     });
+
+    function parseDataText(text) {
+      const trimmed = text.trim();
+      try {
+        return JSON.parse(trimmed);
+      } catch (_) {}
+      try {
+        const sandboxWindow = {};
+        const fn = new Function("window", "globalThis", trimmed + "\n;return window.REVIEW_DATA;");
+        const res = fn(sandboxWindow, sandboxWindow);
+        if (res && typeof res === "object") return res;
+      } catch (_) {}
+      const exprFn = new Function("return (" + trimmed.replace(/;\s*$/, "") + ");");
+      return exprFn();
+    }
+
+    function launchPayload(payload) {
+      try {
+        sessionStorage.setItem("redline::boot", JSON.stringify(payload));
+        location.href = location.pathname + "?boot=1";
+      } catch (err) {
+        wrap.remove();
+        appNodes.forEach((n) => { n.hidden = false; });
+        window.REVIEW_DATA = payload;
+        window.__REDLINE_BOOTED__ = false;
+        boot();
+      }
+    }
 
     function readDataFile(file) {
       const fr = new FileReader();
       fr.onload = () => {
         try {
-          const text = String(fr.result);
-          const m = text.match(/window\.REVIEW_DATA\s*=\s*([\s\S]*?);?\s*$/);
-          window.REVIEW_DATA = JSON.parse(m ? m[1] : text);
-          location.reload();
+          const parsed = parseDataText(String(fr.result));
+          if (!parsed || !Array.isArray(parsed.shots) || parsed.shots.length === 0) {
+            throw new Error("缺少有效的 shots 数组");
+          }
+          launchPayload(parsed);
         } catch (err) {
           alert("数据文件解析失败：" + err.message);
         }
@@ -492,7 +1118,6 @@ function boot() {
       fr.readAsText(file);
     }
 
-    /* 直接拿图片起一个空评审板：图存进 sessionStorage，重载后恢复 */
     function startFromImages(files) {
       const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, "zh"));
       const readers = sorted.map((f) => new Promise((resolve) => {
@@ -501,7 +1126,6 @@ function boot() {
         fr.readAsDataURL(f);
       }));
       Promise.all(readers).then((list) => {
-        /* 读真实像素尺寸，导出时的 px 坐标才对得上 */
         const sized = list.map((item, i) => new Promise((resolve) => {
           const img = new Image();
           img.onload = () => resolve({
@@ -522,20 +1146,22 @@ function boot() {
           img.src = item.url;
         }));
         Promise.all(sized).then((shots) => {
-          const payload = { meta: { title: "评审板", viewports: "", dir: "" }, shots };
-          try {
-            sessionStorage.setItem("redline::boot", JSON.stringify(payload));
-            location.href = location.pathname + "?boot=1";
-          } catch (err) {
-            alert("图片过大，无法暂存：" + err.message);
-          }
+          launchPayload({ meta: { title: "评审板", viewports: "", dir: "" }, shots });
         });
       });
     }
     return;
   }
 
-  const SEV_LABEL = { critical: "CRITICAL", high: "HIGH", medium: "MEDIUM", low: "LOW" };
+  DATA.forEach((s, idx) => {
+    if (!Array.isArray(s.issues)) s.issues = [];
+    if (!s.id) s.id = String(idx + 1).padStart(2, "0");
+    if (!s.name) s.name = s.file || `截图 ${s.id}`;
+    if (!s.group) s.group = "默认";
+  });
+
+  const SEV_UI = { critical: "致命", high: "高", medium: "中", low: "低" };
+  const SEV_EXPORT = { critical: "CRITICAL", high: "HIGH", medium: "MEDIUM", low: "LOW" };
   const STORE_KEY = "redline::" + (META.title || "default");
 
   /* 重复项：alias -> 主条目 id。重复项只保留定位框，不占清单。 */
@@ -561,20 +1187,23 @@ function boot() {
   function realIssues(shot) { return shot.issues.filter((i) => !i.alias); }
   function aliasIssues(shot) { return shot.issues.filter((i) => i.alias); }
 
-  let state = { issues: {}, shots: {}, regions: {}, overall: "", cursor: 0 };
+  let state = { issues: {}, shots: {}, regions: {}, cursor: 0 };
   let filter = "all";
   let query = "";
   let current = 0;
-  let sel = null;      // { kind:'region'|'issue', id }
+  let sel = null;
   let hover = null;
+  let zoomMode = "fit"; // "fit" | "pct"
+  let zoomPct = 100;
 
-  /* 当前页 DOM 引用，避免整块重建 */
   const ref = {
-    issueBoxes: new Map(),   // issueId -> el
-    issueNodes: new Map(),   // issueId -> el
-    regionBoxes: new Map(),  // regionId -> el
-    regionItems: new Map(),  // regionId -> el
-    sidebarItems: new Map()  // shotId -> el
+    issueBoxes: new Map(),
+    issueNodes: new Map(),
+    regionBoxes: new Map(),
+    regionItems: new Map(),
+    sidebarItems: new Map(),
+    wrap: null,
+    img: null
   };
 
   /* ── 存取 ── */
@@ -587,22 +1216,19 @@ function boot() {
         state.issues = p.issues || {};
         state.shots = p.shots || {};
         state.regions = p.regions || {};
-        state.overall = p.overall || "";
         state.cursor = typeof p.cursor === "number" ? p.cursor : 0;
       }
     } catch (e) {}
     migrateAliases();
   }
-  /* 旧数据里重复项是独立条目，把它的勾选/备注搬到主条目上 */
   function migrateAliases() {
     let changed = false;
     Object.keys(ALIAS).forEach((aid) => {
       const old = state.issues[aid];
       if (!old) return;
       const mid = resolveId(aid);
-      const cur = state.issues[mid] || { accepted: false, rejected: false, note: "" };
-      if (old.accepted) { cur.accepted = true; cur.rejected = false; }
-      if (old.rejected && !cur.accepted) cur.rejected = true;
+      const cur = state.issues[mid] || { accepted: false, note: "" };
+      if (old.accepted) cur.accepted = true;
       if (old.note && old.note.trim()) {
         cur.note = cur.note && cur.note.trim() ? cur.note : old.note;
       }
@@ -634,21 +1260,20 @@ function boot() {
     flashTimer = setTimeout(() => { dot.classList.remove("flash"); txt.textContent = "自动保存"; }, 1100);
   }
 
-  function issueState(id) { return state.issues[resolveId(id)] || { accepted: false, rejected: false, note: "" }; }
+  function issueState(id) { return state.issues[resolveId(id)] || { accepted: false, note: "" }; }
   function setIssueState(id, next) { state.issues[resolveId(id)] = next; }
   function shotNote(id) { return state.shots[id] || ""; }
   function regionsOf(id) { if (!state.regions[id]) state.regions[id] = []; return state.regions[id]; }
-  /* data: / blob: / http(s): 直接用，其余拼上数据里声明的目录 */
   function imgSrc(shot) {
     const f = shot.file || "";
     if (/^(data:|blob:|https?:|file:)/i.test(f)) return f;
     return encodeURI(IMG_DIR + f);
   }
-  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function pxOf(shot, r) {
-    return { x: Math.round(r.x * shot.w), y: Math.round(r.y * shot.h), w: Math.round(r.w * shot.w), h: Math.round(r.h * shot.h) };
+    const w = shot.w || 0, h = shot.h || 0;
+    return { x: Math.round(r.x * w), y: Math.round(r.y * h), w: Math.round(r.w * w), h: Math.round(r.h * h) };
   }
-  /* 问题框 b 是数组 [x,y,w,h]，换算成同一套像素输出 */
   function pxOfBox(shot, b) {
     if (!b) return null;
     return pxOf(shot, { x: b[0], y: b[1], w: b[2], h: b[3] });
@@ -666,7 +1291,7 @@ function boot() {
     real.forEach((i) => {
       const st = issueState(i.id);
       if (st.accepted) accepted++;
-      if (st.accepted || st.rejected || (st.note && st.note.trim())) handled++;
+      if (st.accepted || (st.note && st.note.trim())) handled++;
       if (i.sev === "critical") crit++;
     });
     const framed = regionsOf(shot.id).length;
@@ -674,18 +1299,17 @@ function boot() {
   }
 
   function counts() {
-    let total = 0, accepted = 0, rejected = 0, regionCount = 0, regionNotes = 0;
+    let total = 0, accepted = 0, regionCount = 0, regionNotes = 0;
     DATA.forEach((s) => realIssues(s).forEach((i) => {
       total++;
       const st = issueState(i.id);
       if (st.accepted) accepted++;
-      if (st.rejected) rejected++;
     }));
-    Object.keys(state.regions).forEach((k) => (state.regions[k] || []).forEach((r) => {
+    DATA.forEach((s) => regionsOf(s.id).forEach((r) => {
       regionCount++;
       if (r.note && r.note.trim()) regionNotes++;
     }));
-    return { total, accepted, rejected, open: total - accepted - rejected, regionCount, regionNotes };
+    return { total, accepted, open: total - accepted, regionCount, regionNotes };
   }
   function renderCounter() {
     const c = counts();
@@ -693,7 +1317,35 @@ function boot() {
       `采纳 <b>${c.accepted}</b>/${c.total} · 框 <b>${c.regionCount}</b> · 未处理 ${c.open}`;
   }
 
-  /* ── 左索引 ── */
+  /* ── 缩放控制 ── */
+  function applyZoom() {
+    const wrap = ref.wrap, img = ref.img;
+    const fitBtn = document.getElementById("btnZoomFit");
+    const pctBtn = document.getElementById("btnZoomReset");
+    const outBtn = document.getElementById("btnZoomOut");
+    const inBtn = document.getElementById("btnZoomIn");
+    if (fitBtn) fitBtn.setAttribute("aria-pressed", String(zoomMode === "fit"));
+    if (pctBtn) {
+      pctBtn.textContent = zoomMode === "fit" ? "100%" : `${zoomPct}%`;
+      pctBtn.setAttribute("aria-pressed", String(zoomMode === "pct" && zoomPct === 100));
+    }
+    if (outBtn) outBtn.disabled = zoomMode === "pct" && zoomPct <= 50;
+    if (inBtn) inBtn.disabled = zoomMode === "pct" && zoomPct >= 250;
+    if (!wrap || !img) return;
+    if (zoomMode === "fit") {
+      wrap.classList.add("fit");
+      img.style.width = "";
+      img.style.height = "";
+    } else {
+      wrap.classList.remove("fit");
+      const shot = DATA[current];
+      const baseW = (shot && shot.w) || img.naturalWidth || 800;
+      img.style.width = Math.round(baseW * zoomPct / 100) + "px";
+      img.style.height = "auto";
+    }
+  }
+
+  /* ── 左索引（高条目 + 清晰文字计数，无微小圆点） ── */
   function visibleShots() {
     return DATA.filter((shot) => {
       const p = shotProgress(shot);
@@ -707,6 +1359,17 @@ function boot() {
       }
       return true;
     });
+  }
+
+  function renderSidebarMeta(metaEl, p) {
+    metaEl.innerHTML = "";
+    if (p.framed) metaEl.appendChild(el("span", "sb-tag reg", `框 ${p.framed}`));
+    if (p.crit) metaEl.appendChild(el("span", "sb-tag crit", "致命"));
+    if (p.total > 0) {
+      metaEl.appendChild(el("span", "sb-tag num" + (p.done ? " done" : ""), `${p.handled}/${p.total}`));
+    } else if (!p.framed) {
+      metaEl.appendChild(el("span", null, "无条目"));
+    }
   }
 
   function buildSidebar() {
@@ -724,18 +1387,17 @@ function boot() {
       const p = shotProgress(shot);
       const idx = DATA.indexOf(shot);
       const item = document.createElement("button");
+      item.type = "button";
       item.className = "sb-item" + (idx === current ? " on" : "");
-      item.appendChild(el("span", "sb-no", shot.id));
+      const top = el("div", "sb-row-top");
+      top.appendChild(el("span", "sb-no", shot.id));
       const name = el("span", "sb-name", shot.name);
       name.title = shot.name;
-      item.appendChild(name);
-      const flags = el("span", "sb-flags");
-      if (p.framed) flags.appendChild(el("i", "sb-dot reg"));
-      if (p.crit) flags.appendChild(el("i", "sb-dot crit"));
-      if (p.accepted) flags.appendChild(el("i", "sb-dot acc"));
-      if (p.done) flags.appendChild(el("i", "sb-dot done"));
-      flags.appendChild(el("span", "sb-count", `${p.handled}/${p.total}`));
-      item.appendChild(flags);
+      top.appendChild(name);
+      item.appendChild(top);
+      const meta = el("div", "sb-row-meta");
+      renderSidebarMeta(meta, p);
+      item.appendChild(meta);
       item.addEventListener("click", () => goto(idx));
       box.appendChild(item);
       ref.sidebarItems.set(shot.id, item);
@@ -745,22 +1407,11 @@ function boot() {
   function updateSidebarItem(shot) {
     const item = ref.sidebarItems.get(shot.id);
     if (!item) return;
-    const p = shotProgress(shot);
-    const cnt = item.querySelector(".sb-count");
-    if (cnt) cnt.textContent = `${p.handled}/${p.total}`;
-    const flags = item.querySelector(".sb-flags");
-    if (flags) {
-      [...flags.querySelectorAll(".sb-dot")].forEach((d) => d.remove());
-      const holder = document.createDocumentFragment();
-      if (p.framed) holder.appendChild(el("i", "sb-dot reg"));
-      if (p.crit) holder.appendChild(el("i", "sb-dot crit"));
-      if (p.accepted) holder.appendChild(el("i", "sb-dot acc"));
-      if (p.done) holder.appendChild(el("i", "sb-dot done"));
-      flags.insertBefore(holder, cnt);
-    }
+    const meta = item.querySelector(".sb-row-meta");
+    if (meta) renderSidebarMeta(meta, shotProgress(shot));
   }
 
-  /* ── 悬停 / 选中：只切样式，不重建 ── */
+  /* ── 悬停 / 选中 ── */
   function applyHover() {
     const hv = !!hover && hover.kind === "issue" ? resolveId(hover.id) : null;
     ref.issueBoxes.forEach((box, id) => box.classList.toggle("hl", hv !== null && resolveId(id) === hv));
@@ -781,18 +1432,29 @@ function boot() {
     ref.issueBoxes.forEach((box, id) => {
       if (resolveId(id) !== target) return;
       box.classList.toggle("acc", !!st.accepted);
-      box.classList.toggle("rej", !!st.rejected);
     });
     const node = ref.issueNodes.get(issue.id);
     if (node) {
       node.classList.toggle("accepted", !!st.accepted);
-      node.classList.toggle("rejected", !!st.rejected);
-      const rj = node.querySelector(".reject-btn");
-      if (rj) rj.textContent = st.rejected ? "已否决" : "否决";
+      const ck = node.querySelector(".check-text");
+      if (ck) ck.textContent = st.accepted ? "已采纳" : "采纳";
     }
   }
 
   /* ── 画框层 ── */
+  function createRegionBoxEl(r, idx) {
+    const b = el("div", "region-box");
+    b.style.left = (r.x * 100) + "%";
+    b.style.top = (r.y * 100) + "%";
+    b.style.width = (r.w * 100) + "%";
+    b.style.height = (r.h * 100) + "%";
+    b.dataset.regionId = r.id;
+    b.appendChild(el("span", "badge", String(idx + 1)));
+    b.addEventListener("mouseenter", () => { hover = { kind: "region", id: r.id }; applyHover(); });
+    b.addEventListener("mouseleave", () => { hover = null; applyHover(); });
+    return b;
+  }
+
   function mountLayer(layerEl, shot) {
     ref.issueBoxes.clear();
     ref.regionBoxes.clear();
@@ -806,60 +1468,50 @@ function boot() {
       b.style.width = (issue.b[2] * 100) + "%";
       b.style.height = (issue.b[3] * 100) + "%";
       b.dataset.issueId = issue.id;
-      b.title = issue.alias ? `${issue.where} —— 同 ${issue.alias}` : issue.where;
+      b.title = issue.alias ? `${issue.where}（同 ${issue.alias}）` : issue.where;
       b.appendChild(el("span", "badge", issue.alias ? "同" : issue.id.replace(/^\d+-/, "").toUpperCase()));
-      b.addEventListener("pointerdown", (e) => e.stopPropagation());
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        sel = { kind: "issue", id: issue.id };
-        applySel();
-        const node = ref.issueNodes.get(issue.id);
-        if (node) node.scrollIntoView({ block: "center", behavior: "smooth" });
-      });
+      b.addEventListener("mouseenter", () => { hover = { kind: "issue", id: issue.id }; applyHover(); });
+      b.addEventListener("mouseleave", () => { hover = null; applyHover(); });
       layerEl.appendChild(b);
       ref.issueBoxes.set(issue.id, b);
     });
-    /* 首屏就把已采纳 / 已否决的状态刷到框上（否则刷新后图上没有状态） */
+
     shot.issues.forEach((issue) => {
       const st = issueState(issue.id);
       const b = ref.issueBoxes.get(issue.id);
       if (!b) return;
       b.classList.toggle("acc", !!st.accepted);
-      b.classList.toggle("rej", !!st.rejected);
     });
 
     regionsOf(shot.id).forEach((r, idx) => {
-      const b = el("div", "region-box");
-      b.style.left = (r.x * 100) + "%";
-      b.style.top = (r.y * 100) + "%";
-      b.style.width = (r.w * 100) + "%";
-      b.style.height = (r.h * 100) + "%";
-      b.dataset.regionId = r.id;
-      b.appendChild(el("span", "badge", String(idx + 1)));
-      b.addEventListener("pointerdown", (e) => {
-        e.stopPropagation();
-        sel = { kind: "region", id: r.id };
-        applySel();
-        const item = ref.regionItems.get(r.id);
-        if (item) item.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      });
+      const b = createRegionBoxEl(r, idx);
       layerEl.appendChild(b);
       ref.regionBoxes.set(r.id, b);
     });
 
-    layerEl.appendChild(el("div", "drawing-hint", "拖拽画框"));
-
     let drag = null;
+    function clearDrag() {
+      drag = null;
+      const temp = layerEl.querySelector(".region-box.temp");
+      if (temp) temp.remove();
+    }
     layerEl.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
-      drag = { x0: e.clientX, y0: e.clientY, rect: layerEl.getBoundingClientRect(), moved: false };
+      const rect = layerEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const hitBox = e.target.closest(".region-box, .issue-box");
+      drag = {
+        x0: clamp(e.clientX - rect.left, 0, rect.width),
+        y0: clamp(e.clientY - rect.top, 0, rect.height),
+        rect, moved: false, hitBox
+      };
       layerEl.setPointerCapture(e.pointerId);
-      const h = layerEl.querySelector(".drawing-hint");
-      if (h) h.classList.add("off");
     });
     layerEl.addEventListener("pointermove", (e) => {
       if (!drag) return;
-      const dx = Math.abs(e.clientX - drag.x0), dy = Math.abs(e.clientY - drag.y0);
+      const x1 = clamp(e.clientX - drag.rect.left, 0, drag.rect.width);
+      const y1 = clamp(e.clientY - drag.rect.top, 0, drag.rect.height);
+      const dx = Math.abs(x1 - drag.x0), dy = Math.abs(y1 - drag.y0);
       if (dx > 3 || dy > 3) drag.moved = true;
       if (!drag.moved) return;
       let temp = layerEl.querySelector(".region-box.temp");
@@ -868,29 +1520,46 @@ function boot() {
         temp.style.borderStyle = "dashed";
         layerEl.appendChild(temp);
       }
-      const x = Math.min(drag.x0, e.clientX) - drag.rect.left;
-      const y = Math.min(drag.y0, e.clientY) - drag.rect.top;
+      const x = Math.min(drag.x0, x1);
+      const y = Math.min(drag.y0, y1);
       temp.style.left = (x / drag.rect.width * 100) + "%";
       temp.style.top = (y / drag.rect.height * 100) + "%";
       temp.style.width = (dx / drag.rect.width * 100) + "%";
       temp.style.height = (dy / drag.rect.height * 100) + "%";
     });
+    layerEl.addEventListener("pointercancel", clearDrag);
     layerEl.addEventListener("pointerup", (e) => {
       if (!drag) return;
-      const d = drag; drag = null;
-      const temp = layerEl.querySelector(".region-box.temp");
-      if (temp) temp.remove();
-      const h0 = layerEl.querySelector(".drawing-hint");
-      if (h0) h0.classList.remove("off");
-      if (!d.moved) return;
-      const px = Math.min(d.x0, e.clientX) - d.rect.left;
-      const py = Math.min(d.y0, e.clientY) - d.rect.top;
-      const pw = Math.abs(e.clientX - d.x0), ph = Math.abs(e.clientY - d.y0);
+      const d = drag;
+      clearDrag();
+      if (!d.moved) {
+        if (d.hitBox) {
+          if (d.hitBox.dataset.regionId) {
+            const rid = d.hitBox.dataset.regionId;
+            sel = { kind: "region", id: rid };
+            applySel();
+            const item = ref.regionItems.get(rid);
+            if (item) item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          } else if (d.hitBox.dataset.issueId) {
+            const iid = d.hitBox.dataset.issueId;
+            sel = { kind: "issue", id: iid };
+            applySel();
+            const node = ref.issueNodes.get(iid);
+            if (node) node.scrollIntoView({ block: "center", behavior: "smooth" });
+          }
+        }
+        return;
+      }
+      const x1 = clamp(e.clientX - d.rect.left, 0, d.rect.width);
+      const y1 = clamp(e.clientY - d.rect.top, 0, d.rect.height);
+      const px = Math.min(d.x0, x1);
+      const py = Math.min(d.y0, y1);
+      const pw = Math.abs(x1 - d.x0), ph = Math.abs(y1 - d.y0);
       if (pw < 8 || ph < 8) return;
       const r = {
         id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-        x: clamp01(px / d.rect.width), y: clamp01(py / d.rect.height),
-        w: clamp01(pw / d.rect.width), h: clamp01(ph / d.rect.height), note: ""
+        x: px / d.rect.width, y: py / d.rect.height,
+        w: pw / d.rect.width, h: ph / d.rect.height, note: ""
       };
       regionsOf(shot.id).push(r);
       sel = { kind: "region", id: r.id };
@@ -906,27 +1575,14 @@ function boot() {
     });
   }
 
-  /* 仅重建「我的框」（增删框时） */
   function rebuildRegions(shot) {
     const layer = document.querySelector(".region-layer");
-    // 移除旧框
+    if (!layer) return;
     ref.regionBoxes.forEach((b) => b.remove());
     ref.regionBoxes.clear();
-    const hint = layer.querySelector(".drawing-hint");
     regionsOf(shot.id).forEach((r, idx) => {
-      const b = el("div", "region-box");
-      b.style.left = (r.x * 100) + "%";
-      b.style.top = (r.y * 100) + "%";
-      b.style.width = (r.w * 100) + "%";
-      b.style.height = (r.h * 100) + "%";
-      b.dataset.regionId = r.id;
-      b.appendChild(el("span", "badge", String(idx + 1)));
-      b.addEventListener("pointerdown", (e) => {
-        e.stopPropagation();
-        sel = { kind: "region", id: r.id };
-        applySel();
-      });
-      layer.insertBefore(b, hint);
+      const b = createRegionBoxEl(r, idx);
+      layer.appendChild(b);
       ref.regionBoxes.set(r.id, b);
     });
     rebuildRegionList(shot);
@@ -944,36 +1600,31 @@ function boot() {
     if (head && head.querySelector(".n")) head.querySelector(".n").textContent = String(regions.length);
 
     if (regions.length === 0) {
-      holder.appendChild(el("div", "empty-note", "在图上拖拽画出问题区域，框下面直接写评论。"));
+      holder.appendChild(el("div", "empty-note", "暂无框选"));
       return;
     }
     regions.forEach((r, idx) => {
       const item = el("div", "region-item");
       item.dataset.regionId = r.id;
-      item.appendChild(el("div", "region-num", String(idx + 1)));
 
-      const main = el("div", "region-main");
-      const coord = el("div", "coord");
+      const headRow = el("div", "region-head");
+      headRow.appendChild(el("span", "region-num", String(idx + 1)));
       const px = pxOf(shot, r);
-      coord.appendChild(el("span", null, `x${px.x} y${px.y} · ${px.w}×${px.h}px`));
-      const jump = el("span", "jump", "在图上定位");
+      headRow.appendChild(el("span", "coord-text", `x${px.x} y${px.y} · ${px.w}×${px.h}px`));
+      headRow.appendChild(el("span", "spacer"));
+
+      const jump = el("button", "link-btn", "定位");
+      jump.type = "button";
       jump.addEventListener("click", () => {
         sel = { kind: "region", id: r.id };
         applySel();
+        const bx = ref.regionBoxes.get(r.id);
+        if (bx) bx.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
       });
-      coord.appendChild(jump);
-      main.appendChild(coord);
+      headRow.appendChild(jump);
 
-      const ta = document.createElement("textarea");
-      ta.placeholder = "这个框里有什么问题、想怎么改…";
-      ta.value = r.note || "";
-      ta.addEventListener("input", () => { r.note = ta.value; save(); renderCounter(); });
-      ta.addEventListener("focus", () => { sel = { kind: "region", id: r.id }; applySel(); });
-      main.appendChild(ta);
-      item.appendChild(main);
-
-      const del = el("button", "tiny danger-ghost", "删");
-      del.title = "删除这个框";
+      const del = el("button", "sm danger-ghost", "删除");
+      del.type = "button";
       del.addEventListener("click", () => {
         const arr = regionsOf(shot.id);
         const i = arr.findIndex((x) => x.id === r.id);
@@ -981,7 +1632,15 @@ function boot() {
         if (sel && sel.id === r.id) sel = null;
         save(); renderCounter(); rebuildRegions(shot); updateSidebarItem(shot);
       });
-      item.appendChild(del);
+      headRow.appendChild(del);
+      item.appendChild(headRow);
+
+      const ta = document.createElement("textarea");
+      ta.placeholder = "填写问题描述";
+      ta.value = r.note || "";
+      ta.addEventListener("input", () => { r.note = ta.value; save(); renderCounter(); });
+      ta.addEventListener("focus", () => { sel = { kind: "region", id: r.id }; applySel(); });
+      item.appendChild(ta);
 
       item.addEventListener("mouseenter", () => { hover = { kind: "region", id: r.id }; applyHover(); });
       item.addEventListener("mouseleave", () => { hover = null; applyHover(); });
@@ -991,13 +1650,12 @@ function boot() {
     });
   }
 
-  /* ── 右侧面板（结构只建一次） ── */
+  /* ── 右侧检查器 ── */
   function buildSide(shot) {
     const box = document.getElementById("sideScroll");
     box.innerHTML = "";
     ref.issueNodes.clear();
 
-    // 我的框
     const b1 = el("div", "block");
     const h1 = el("div", "block-head");
     h1.appendChild(el("span", null, "我的框"));
@@ -1009,63 +1667,81 @@ function boot() {
     box.appendChild(b1);
     rebuildRegionList(shot);
 
-    // 我挑的问题
     const b2 = el("div", "block");
     const h2 = el("div", "block-head");
-    h2.appendChild(el("span", null, "我挑的问题"));
+    h2.appendChild(el("span", null, "问题清单"));
     h2.appendChild(el("span", "n", String(realIssues(shot).length)));
     b2.appendChild(h2);
 
-    realIssues(shot).forEach((issue) => {
+    const real = realIssues(shot);
+    if (real.length === 0) {
+      b2.appendChild(el("div", "empty-note", "暂无预置问题"));
+    }
+
+    real.forEach((issue) => {
       const st = issueState(issue.id);
       const node = el("div", "issue");
       node.dataset.issueId = issue.id;
       if (st.accepted) node.classList.add("accepted");
-      if (st.rejected) node.classList.add("rejected");
 
-      const row = el("div", "issue-row");
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = !!st.accepted;
-      cb.title = "勾选 = 采纳这条改进";
-      cb.addEventListener("change", () => {
-        const cur = issueState(issue.id);
-        cur.accepted = cb.checked;
-        if (cb.checked) cur.rejected = false;
-        setIssueState(issue.id, cur);
-        save();
-        applyIssueState(issue);
-        renderCounter();
-        updateSidebarItem(shot);
-      });
-      row.appendChild(cb);
-
-      const body = el("div", "issue-body");
       const title = el("div", "issue-title");
       title.appendChild(el("span", "issue-id", issue.id));
-      title.appendChild(el("span", "sev " + issue.sev, SEV_LABEL[issue.sev] || issue.sev));
+      title.appendChild(el("span", "sev " + issue.sev, SEV_UI[issue.sev] || issue.sev));
       title.appendChild(el("span", "issue-where", issue.where));
       if (issue.b) {
-        const jump = el("button", "jump-btn", "定位");
+        const jump = el("button", "link-btn", "定位");
         jump.type = "button";
         jump.addEventListener("click", () => {
           sel = { kind: "issue", id: issue.id };
           applySel();
           const bx = ref.issueBoxes.get(issue.id);
           if (bx) {
+            bx.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
             bx.classList.add("hl");
             setTimeout(() => bx.classList.remove("hl"), 900);
           }
         });
         title.appendChild(jump);
       }
-      body.appendChild(title);
-      body.appendChild(el("div", "issue-problem", issue.problem));
-      body.appendChild(el("div", "issue-fix", issue.fix));
+      node.appendChild(title);
+      node.appendChild(el("div", "issue-problem", issue.problem));
+      node.appendChild(el("div", "issue-fix", issue.fix));
+
+      const actions = el("div", "issue-actions");
+      const checkLabel = el("label", "check-label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!st.accepted;
+      cb.addEventListener("change", () => {
+        const cur = issueState(issue.id);
+        cur.accepted = cb.checked;
+        setIssueState(issue.id, cur);
+        save();
+        applyIssueState(issue);
+        renderCounter();
+        updateSidebarItem(shot);
+      });
+      checkLabel.appendChild(cb);
+      const svgNS = "http://www.w3.org/2000/svg";
+      const ico = document.createElementNS(svgNS, "svg");
+      ico.setAttribute("class", "check-icon");
+      ico.setAttribute("viewBox", "0 0 16 16");
+      ico.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("d", "M3.5 8.5 6.5 11.5 12.5 4.8");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", "2.2");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("stroke-linejoin", "round");
+      ico.appendChild(path);
+      checkLabel.appendChild(ico);
+      checkLabel.appendChild(el("span", "check-text", st.accepted ? "已采纳" : "采纳"));
+      actions.appendChild(checkLabel);
+      node.appendChild(actions);
 
       const note = document.createElement("textarea");
-      note.className = "issue-note";
-      note.placeholder = "我的备注 / 改法调整…";
+      note.placeholder = "补充备注";
       note.value = st.note || "";
       note.addEventListener("input", () => {
         const cur = issueState(issue.id);
@@ -1075,25 +1751,8 @@ function boot() {
         renderCounter();
         updateSidebarItem(shot);
       });
-      body.appendChild(note);
-      row.appendChild(body);
+      node.appendChild(note);
 
-      const rj = el("button", "reject-btn ghost", st.rejected ? "已否决" : "否决");
-      rj.type = "button";
-      rj.addEventListener("click", () => {
-        const cur = issueState(issue.id);
-        cur.rejected = !cur.rejected;
-        if (cur.rejected) cur.accepted = false;
-        setIssueState(issue.id, cur);
-        save();
-        cb.checked = !!cur.accepted;
-        applyIssueState(issue);
-        renderCounter();
-        updateSidebarItem(shot);
-      });
-      row.appendChild(rj);
-
-      node.appendChild(row);
       node.addEventListener("mouseenter", () => { hover = { kind: "issue", id: issue.id }; applyHover(); });
       node.addEventListener("mouseleave", () => { hover = null; applyHover(); });
       b2.appendChild(node);
@@ -1101,7 +1760,6 @@ function boot() {
     });
     box.appendChild(b2);
 
-    // 重复出现（同一问题在别的截图上也框了）——只做引用，不重复列问题
     const dup = aliasIssues(shot);
     if (dup.length) {
       const b2b = el("div", "block");
@@ -1111,34 +1769,37 @@ function boot() {
       b2b.appendChild(h2b);
       dup.forEach((issue) => {
         const st = issueState(issue.id);
-        const node = el("div", "issue alias" + (st.accepted ? " accepted" : "") + (st.rejected ? " rejected" : ""));
+        const node = el("div", "issue alias" + (st.accepted ? " accepted" : ""));
         node.dataset.issueId = issue.id;
         const title = el("div", "issue-title");
         title.appendChild(el("span", "issue-id", issue.id));
-        const where = el("span", "issue-where", issue.where);
-        title.appendChild(where);
+        title.appendChild(el("span", "issue-where", issue.where));
         if (issue.b) {
-          const jump = el("button", "jump-btn", "定位");
+          const jump = el("button", "link-btn", "定位");
           jump.type = "button";
           jump.addEventListener("click", () => {
             sel = { kind: "issue", id: issue.id };
             applySel();
             const bx = ref.issueBoxes.get(issue.id);
-            if (bx) { bx.classList.add("hl"); setTimeout(() => bx.classList.remove("hl"), 900); }
+            if (bx) {
+              bx.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+              bx.classList.add("hl");
+              setTimeout(() => bx.classList.remove("hl"), 900);
+            }
           });
           title.appendChild(jump);
         }
         node.appendChild(title);
         const refLine = el("div", "issue-ref");
-        refLine.appendChild(el("span", null, "同 "));
+        refLine.appendChild(el("span", null, "同"));
         const link = el("button", "ref-link", issue.alias);
         link.type = "button";
-        link.title = "跳到主条目";
         link.addEventListener("click", (e) => {
           e.stopPropagation();
           const hit = findIssue(issue.alias);
           if (!hit) return;
-          if (hit.shotIndex !== current) goto(hit.shotIndex);
+          const switched = hit.shotIndex !== current;
+          if (switched) goto(hit.shotIndex);
           setTimeout(() => {
             const target = ref.issueNodes.get(issue.alias);
             if (target) {
@@ -1146,10 +1807,10 @@ function boot() {
               target.classList.add("hl");
               setTimeout(() => target.classList.remove("hl"), 1200);
             }
-          }, hit.shotIndex !== current ? 120 : 0);
+          }, switched ? 120 : 0);
         });
         refLine.appendChild(link);
-        refLine.appendChild(el("span", null, " · 采纳状态跟随主条目"));
+        refLine.appendChild(el("span", null, "状态跟随主条目"));
         node.appendChild(refLine);
         node.addEventListener("mouseenter", () => { hover = { kind: "issue", id: issue.id }; applyHover(); });
         node.addEventListener("mouseleave", () => { hover = null; applyHover(); });
@@ -1159,13 +1820,12 @@ function boot() {
       box.appendChild(b2b);
     }
 
-    // 额外评价
-    const b3 = el("div", "block extra");
+    const b3 = el("div", "block");
     const h3 = el("div", "block-head");
-    h3.appendChild(el("span", null, "这张图的额外评价"));
+    h3.appendChild(el("span", null, "额外评价"));
     b3.appendChild(h3);
     const ta = document.createElement("textarea");
-    ta.placeholder = "整体判断、或我发现的其它问题…";
+    ta.placeholder = "补充评价";
     ta.value = shotNote(shot.id);
     ta.addEventListener("input", () => { state.shots[shot.id] = ta.value; save(); });
     b3.appendChild(ta);
@@ -1179,31 +1839,43 @@ function boot() {
 
     document.getElementById("wNo").textContent = shot.id;
     document.getElementById("wName").textContent = shot.name;
-    /* dataURL 不展示原文，只给尺寸 */
     const fileLabel = /^(data:|blob:)/i.test(shot.file) ? "导入图片" : shot.file;
-    document.getElementById("wFile").textContent = `${fileLabel} · ${shot.w}×${shot.h}`;
+    document.getElementById("wFile").textContent = (shot.w && shot.h) ? `${fileLabel} · ${shot.w}×${shot.h}` : fileLabel;
     document.getElementById("wInvalid").style.display = shot.invalid ? "" : "none";
     document.getElementById("btnPrev").disabled = current === 0;
     document.getElementById("btnNext").disabled = current === DATA.length - 1;
 
-    const pane = document.getElementById("paneImg");
-    [...pane.querySelectorAll(".canvas-wrap")].forEach((n) => n.remove());
+    const stage = document.getElementById("stageScroll");
+    stage.innerHTML = "";
 
     const wrap = el("div", "canvas-wrap");
     const img = document.createElement("img");
     img.src = imgSrc(shot);
     img.alt = shot.name;
+    img.addEventListener("load", () => {
+      if ((!shot.w || !shot.h) && img.naturalWidth && img.naturalHeight) {
+        shot.w = img.naturalWidth;
+        shot.h = img.naturalHeight;
+        if (DATA[current] === shot) {
+          document.getElementById("wFile").textContent = `${fileLabel} · ${shot.w}×${shot.h}`;
+          rebuildRegionList(shot);
+        }
+      }
+      if (DATA[current] === shot) applyZoom();
+    });
     wrap.appendChild(img);
     const layer = el("div", "region-layer");
     wrap.appendChild(layer);
-    pane.appendChild(wrap);
+    stage.appendChild(wrap);
+    ref.wrap = wrap;
+    ref.img = img;
+    applyZoom();
 
     mountLayer(layer, shot);
     buildSide(shot);
     applySel();
     applyHover();
     renderCounter();
-    // 更新左侧当前项
     ref.sidebarItems.forEach((item, id) => item.classList.toggle("on", id === shot.id));
   }
 
@@ -1232,41 +1904,42 @@ function boot() {
     L.push("");
     if (META.commit) L.push(`- 版本：\`${META.commit}\``);
     if (META.viewports) L.push(`- 视口：${META.viewports}`);
-    L.push(`- 统计：采纳 ${c.accepted}/${c.total}，框 ${c.regionCount} 个（含评论 ${c.regionNotes}），未处理 ${c.open}，否决 ${c.rejected}`);
+    L.push(`- 统计：采纳 ${c.accepted}/${c.total}，框 ${c.regionCount} 个（含评论 ${c.regionNotes}），未处理 ${c.open}`);
     L.push("");
     L.push("> 框坐标格式：`框N @ x,y · w×h px`，以截图左上角为原点。");
     L.push("");
 
     let lastGroup = null;
     DATA.forEach((shot) => {
-      const regions = regionsOf(shot.id).filter((r) => r.note && r.note.trim());
+      const regions = regionsOf(shot.id);
       const picked = realIssues(shot).filter((i) => {
         const st = issueState(i.id);
-        return st.accepted || st.rejected || (st.note && st.note.trim());
+        return st.accepted || (st.note && st.note.trim());
       });
-      /* 本页重复出现的框：只有主条目已被处理时才作为坐标附注 */
       const echoes = aliasIssues(shot).filter((i) => {
         const st = issueState(i.id);
-        return st.accepted || st.rejected;
+        return st.accepted;
       });
       const sn = shotNote(shot.id);
       if (regions.length === 0 && picked.length === 0 && echoes.length === 0 && !(sn && sn.trim())) return;
 
       if (shot.group !== lastGroup) { lastGroup = shot.group; L.push(`## ${shot.group}`); L.push(""); }
       L.push(`### ${shot.id} ${shot.name}`);
-      /* 导入的图是 dataURL，导出时只留尺寸，不然 Markdown 会被几万字符撑爆 */
       const fileRef = /^(data:|blob:)/i.test(shot.file) ? `导入图片 ${shot.name}` : `\`${shot.file}\``;
-      L.push(`${fileRef} (${shot.w}×${shot.h})`);
+      L.push(`${fileRef} (${shot.w || 0}×${shot.h || 0})`);
       L.push("");
 
       if (regions.length) {
         L.push("**我圈的框：**");
         L.push("");
-        regions.forEach((r) => {
-          const idx = regionsOf(shot.id).findIndex((x) => x.id === r.id) + 1;
+        regions.forEach((r, idx) => {
           const px = pxOf(shot, r);
-          L.push(`- **框${idx}** @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`（相对 ${(r.x * 100).toFixed(1)}%, ${(r.y * 100).toFixed(1)}%，尺寸 ${(r.w * 100).toFixed(1)}%×${(r.h * 100).toFixed(1)}%）`);
-          L.push(`  - ${r.note.trim().replace(/\n/g, "\n  - ")}`);
+          L.push(`- **框${idx + 1}** @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`（相对 ${(r.x * 100).toFixed(1)}%, ${(r.y * 100).toFixed(1)}%，尺寸 ${(r.w * 100).toFixed(1)}%×${(r.h * 100).toFixed(1)}%）`);
+          if (r.note && r.note.trim()) {
+            L.push(`  - ${r.note.trim().replace(/\n/g, "\n  - ")}`);
+          } else {
+            L.push("  - （无备注）");
+          }
         });
         L.push("");
       }
@@ -1277,8 +1950,12 @@ function boot() {
         picked.forEach((issue) => {
           const st = issueState(issue.id);
           const mark = st.accepted ? "x" : " ";
-          const tag = st.accepted ? "采纳" : (st.rejected ? "否决" : "备注");
-          L.push(`- [${mark}] \`${issue.id}\` [${SEV_LABEL[issue.sev] || issue.sev}] ${tag} — ${issue.where}`);
+          const tag = st.accepted ? "采纳" : "备注";
+          const px = pxOfBox(shot, issue.b);
+          const coordText = px
+            ? ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`（相对 ${(issue.b[0] * 100).toFixed(1)}%, ${(issue.b[1] * 100).toFixed(1)}%，尺寸 ${(issue.b[2] * 100).toFixed(1)}%×${(issue.b[3] * 100).toFixed(1)}%）`
+            : "";
+          L.push(`- [${mark}] \`${issue.id}\` [${SEV_EXPORT[issue.sev] || issue.sev}] ${tag} — ${issue.where}${coordText}`);
           L.push(`  - 问题：${issue.problem}`);
           L.push(`  - 建议：${issue.fix}`);
           if (st.note && st.note.trim()) L.push(`  - 我的备注：${st.note.trim()}`);
@@ -1295,10 +1972,8 @@ function boot() {
 
       if (echoes.length) {
         echoes.forEach((issue) => {
-          const st = issueState(issue.id);
-          const tag = st.accepted ? "采纳" : "否决";
           const px = pxOfBox(shot, issue.b);
-          L.push(`- \`${issue.id}\`（${tag}，同 \`${issue.alias}\`）${px ? ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`` : ""}`);
+          L.push(`- \`${issue.id}\`（采纳，同 \`${issue.alias}\`）${px ? ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`` : ""}`);
         });
         L.push("");
       }
@@ -1306,18 +1981,12 @@ function boot() {
       if (sn && sn.trim()) { L.push(`**额外评价：** ${sn.trim()}`); L.push(""); }
     });
 
-    if (state.overall && state.overall.trim()) {
-      L.push("## 整体评价");
-      L.push("");
-      L.push(state.overall.trim());
-      L.push("");
-    }
     if (c.open > 0) L.push(`> 未处理的 ${c.open} 条按「暂不改动」处理。`);
     return L.join("\n");
   }
 
   function buildJson() {
-    const out = { meta: META, exportedAt: new Date().toISOString(), overall: state.overall || "", shots: [] };
+    const out = { meta: META, exportedAt: new Date().toISOString(), shots: [] };
     DATA.forEach((shot) => {
       const regions = regionsOf(shot.id).map((r, idx) => ({
         index: idx + 1, px: pxOf(shot, r),
@@ -1326,18 +1995,19 @@ function boot() {
       }));
       const picked = realIssues(shot).filter((i) => {
         const st = issueState(i.id);
-        return st.accepted || st.rejected || (st.note && st.note.trim());
+        return st.accepted || (st.note && st.note.trim());
       });
       const sn = shotNote(shot.id);
       if (regions.length === 0 && picked.length === 0 && !(sn && sn.trim())) return;
       out.shots.push({
         id: shot.id, name: shot.name, group: shot.group, file: shot.file,
-        width: shot.w, height: shot.h, extra: sn || "", regions,
+        width: shot.w || 0, height: shot.h || 0, extra: sn || "", regions,
         issues: picked.map((i) => {
           const st = issueState(i.id);
           return {
-            id: i.id, sev: i.sev, where: i.where, problem: i.problem, fix: i.fix, box: i.b || null,
-            accepted: !!st.accepted, rejected: !!st.rejected, note: st.note || "",
+            id: i.id, sev: i.sev, where: i.where, problem: i.problem, fix: i.fix,
+            box: i.b || null, px: pxOfBox(shot, i.b),
+            accepted: !!st.accepted, note: st.note || "",
             also: (ALIASES_OF[i.id] || []).map((aid) => {
               const hit = findIssue(aid);
               if (!hit) return { id: aid };
@@ -1361,6 +2031,23 @@ function boot() {
   }
 
   /* ── 事件 ── */
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    if (window.__REDLINE_TOGGLE_THEME__) window.__REDLINE_TOGGLE_THEME__();
+  });
+
+  document.getElementById("btnZoomFit").addEventListener("click", () => { zoomMode = "fit"; applyZoom(); });
+  document.getElementById("btnZoomReset").addEventListener("click", () => { zoomMode = "pct"; zoomPct = 100; applyZoom(); });
+  document.getElementById("btnZoomOut").addEventListener("click", () => {
+    zoomMode = "pct";
+    zoomPct = Math.max(50, zoomPct - 25);
+    applyZoom();
+  });
+  document.getElementById("btnZoomIn").addEventListener("click", () => {
+    zoomMode = "pct";
+    zoomPct = Math.min(250, zoomPct + 25);
+    applyZoom();
+  });
+
   document.getElementById("filters").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-filter]");
     if (!b) return;
@@ -1391,7 +2078,7 @@ function boot() {
   document.getElementById("btnExport").addEventListener("click", () => {
     const c = counts();
     document.getElementById("modalHint").textContent =
-      `采纳 ${c.accepted}/${c.total} 条，框 ${c.regionCount} 个（含评论 ${c.regionNotes}）。复制或下载后交给 AI 执行。`;
+      `采纳 ${c.accepted}/${c.total} 条，框 ${c.regionCount} 个（含评论 ${c.regionNotes}）。`;
     document.getElementById("modalText").value = buildMarkdown();
     document.getElementById("modal").classList.add("on");
   });
@@ -1414,9 +2101,11 @@ function boot() {
   });
 
   document.addEventListener("keydown", (e) => {
+    const modalOpen = document.getElementById("modal").classList.contains("on");
+    if (e.key === "Escape") { document.getElementById("modal").classList.remove("on"); return; }
+    if (modalOpen || e.altKey || e.ctrlKey || e.metaKey) return;
     const tag = (e.target.tagName || "").toLowerCase();
     const typing = tag === "textarea" || tag === "input";
-    if (e.key === "Escape") document.getElementById("modal").classList.remove("on");
     if (e.key === "Delete" && sel && sel.kind === "region" && !typing) {
       const shot = DATA[current];
       const arr = regionsOf(shot.id);
@@ -1435,7 +2124,7 @@ function boot() {
 
   document.getElementById("btnReset").addEventListener("click", () => {
     if (!confirm("清空全部勾选、框、备注与评价？")) return;
-    state = { issues: {}, shots: {}, regions: {}, overall: "", cursor: 0 };
+    state = { issues: {}, shots: {}, regions: {}, cursor: 0 };
     sel = null; hover = null;
     save(true);
     current = 0;
@@ -1445,8 +2134,9 @@ function boot() {
   });
 
   /* ── 启动 ── */
-  document.getElementById("pageTitle").textContent = META.title || "UI 评审工作台";
-  document.title = META.title || "UI 评审工作台";
+  if (window.__REDLINE_SYNC_THEME__) window.__REDLINE_SYNC_THEME__();
+  document.getElementById("pageTitle").textContent = META.title || "Redline 评审板";
+  document.title = META.title || "Redline 评审板";
   const bits = [];
   if (META.commit) bits.push(META.commit);
   if (META.viewports) bits.push(META.viewports);
