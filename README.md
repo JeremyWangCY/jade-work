@@ -2,6 +2,12 @@
   <img src="./assets/readme/hero.svg" width="100%" alt="jade-work: two standalone agent skills — redline for screenshot critique and judge-me for independent review loops">
 </p>
 
+<p align="center">
+
+English | [简体中文](README.zh-CN.md)
+
+</p>
+
 # jade-work
 
 Two **standalone** agent skills that you can install and use independently:
