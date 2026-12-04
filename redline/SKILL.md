@@ -1,110 +1,110 @@
 ---
 name: redline
-description: "把界面截图变成可框选、可评论、可导出的评审板，交给 AI 或人执行。用于 UI 走查、设计稿验收、竞品拆解、bug 标注：截一批图 → 拖进评审板 → 圈问题写意见 → 导出 Markdown/JSON。"
+description: "Turn UI screenshots into an interactive, box-drawable, commentable, exportable review board for humans and AI. Use for UI audits, design QA, competitor teardowns, and bug markup: capture screenshots, drop them onto the board, draw boxes with notes, and export Markdown or JSON."
 ---
 
 # Redline
 
-截图挑刺的固定流程：**先框住问题，再写一句人话，最后导出成 AI 能直接执行的清单。**
+A fixed workflow for UI screenshot review: **draw a box around the issue, write one plain sentence, and export a checklist an AI or engineer can execute directly.**
 
-人和 AI 用同一块板子。人拖框、写评论；AI 生成带定位框的初版问题清单；双方在同一张图上对齐，导出后谁都改得动。
+Humans and AI share the same board. Humans drag boxes and leave comments; AI generates an initial issue list with bounding boxes; both align on the same screenshot and export exact pixel + percentage coordinates.
 
-## 什么时候用
+## When to Use
 
-| 场景 | 怎么走 |
+| Scenario | Workflow |
 | --- | --- |
-| 让 AI 走查界面，你想要可框选的评审板 | 按第 2 节生成数据文件，第 3 节开板 |
-| 已经有一堆截图，要人肉挑刺 | 第 3 节直接拖图进板子，不需要数据文件 |
-| 评审结果要交给另一个 AI 去改 | 第 4 节导出，把 Markdown 贴给执行方 |
-| 只想给几张图做标注讨论 | 拖图 → 框 → 评论 → 导出，全程在浏览器里 |
+| AI audits a UI and you want an interactive review board | Generate a data file (Section 2), then open the board (Section 3) |
+| You already have screenshots for manual review | Drop images directly onto the board (Section 3) — no data file needed |
+| Hand off review decisions to another AI to fix | Export Markdown (Section 4) and paste it to the implementer |
+| Quick visual markup on a few screenshots | Drop images → draw boxes → comment → export, 100% local in browser |
 
-## 1. 装板子
+## 1. Set Up the Board
 
-`assets/board.html` 是单文件，零依赖，双击就能开。放到任意目录：
+`assets/board.html` is a single, zero-dependency HTML file. Place it in any folder alongside your screenshots:
 
 ```text
 my-review/
-  board.html          ← 从本 skill 的 assets/ 复制
-  board-data.js       ← 可选：预置问题清单
-  shot-01.png         ← 截图
+  board.html          ← copied from this skill's assets/
+  board-data.js       ← optional: preset issue list
+  shot-01.png         ← screenshots
   shot-02.png
 ```
 
-图片和数据文件放在 `board.html` 同级。**必须用 `file:///` 或本地 http 打开**，直接拖进浏览器也行。
+Keep images and data files in the same folder as `board.html`. Open via **`file:///` or a local HTTP server** (or drag images/data directly onto the open page).
 
-## 2. 生成数据文件（AI 挑刺时）
+## 2. Generate a Data File (for AI Audits)
 
-数据文件就是给 `window.REVIEW_DATA` 赋值。格式见 [数据格式](references/data-format.md)，最小可用版：
+A data file assigns `window.REVIEW_DATA`. See [Data Format](references/data-format.md) for the full spec. Minimal example:
 
 ```js
 window.REVIEW_DATA = {
-  meta: { title: "产品名 v1.0 · UI 评审", commit: "abc1234", viewports: "桌面 1440×900", dir: "" },
+  meta: { title: "Acme App v1.0 · UI Review", commit: "abc1234", viewports: "Desktop 1440×900", dir: "" },
   shots: [
-    { id: "01", file: "shot-01.png", w: 1440, h: 900, name: "首页 · 首屏", group: "桌面",
+    { id: "01", file: "shot-01.png", w: 1440, h: 900, name: "Home · Hero", group: "Desktop",
       issues: [
-        { id: "01-a", sev: "high", where: "主按钮", problem: "…", fix: "…", b: [0.42, 0.55, 0.16, 0.05] },
+        { id: "01-a", sev: "high", where: "Primary button", problem: "…", fix: "…", b: [0.42, 0.55, 0.16, 0.05] },
       ] },
   ],
 };
 ```
 
-要点：
+Key rules:
 
-- `b` 是归一化框 `[x, y, w, h]`，全部 0–1，相对图片左上角。别写像素。
-- `sev` 只用 `critical` / `high` / `medium` / `low`。
-- 同一问题在别的截图也出现，写成 `{ id: "05-b", alias: "01-a", where: "…", b: [...] }`：只留框，不重复描述，采纳状态跟随主条目。
-- `id` 用 `<截图号>-<字母>`，稳定不复用，导出时靠它对齐。
+- `b` is a normalized box `[x, y, w, h]`, all `0–1` relative to the top-left of the image. Never write pixel values.
+- `sev` must be one of `critical` / `high` / `medium` / `low`.
+- If the same issue appears on another screenshot, write `{ id: "05-b", alias: "01-a", where: "…", b: [...] }`: keeps its own box without duplicating description; accepted state follows the primary issue.
+- Use stable `<shot>-<letter>` IDs (e.g. `01-a`) and never reuse them — exports align on IDs.
 
-## 3. 开板
+## 3. Open the Board
 
-打开 `board.html`：
+Open `board.html`:
 
-- **带数据**：用 `board.html?data=board-data.js` 显式指定数据文件（无参打开时不会自动探测同名文件，避免控制台 404）。
-- **只有图**：把 PNG/JPG 拖进页面，或点「选择图片」。会按文件名排序建板，图存在 `sessionStorage`，刷新不丢。
-- **拖入数据文件**：打开空板后直接把 `.js`（`window.REVIEW_DATA = {...}`）或 `.json` 拖进页面，或点「载入数据 .js / .json」，同样暂存在 `sessionStorage`，刷新不丢。
+- **With data**: open `board.html?data=board-data.js` explicitly (opening with no query string does not auto-probe `board-data.js`, avoiding console 404s).
+- **Images only**: drag PNG/JPG files onto the page or click **Select Images**. Shots are sorted by filename and stored in `sessionStorage` so refresh keeps them.
+- **Drop a data file**: drag any `.js` (`window.REVIEW_DATA = {...}`) or `.json` file onto the boot screen, or click **Load Data .js / .json**. Also persisted in `sessionStorage`.
 
-板子上的操作：
+Board controls:
 
-| 动作 | 结果 |
+| Action | Result |
 | --- | --- |
-| 在图上拖拽 | 画一个框，右侧自动出现输入框，直接写评论 |
-| 点框 / 点右侧条目 | 互相定位高亮 |
-| 悬停条目 | 图上对应框亮起 |
-| `Delete` | 删掉选中的框 |
-| `←` `→` | 上一张 / 下一张 |
-| 勾选「采纳」 | 采纳这条预置问题（不勾选即忽略） |
-| 右栏「额外评价」 | 这张图的整体判断 |
-| 「适应」/ `−` `100%` `+` | 缩放截图（50%–250%），缩放后画框坐标依然准确 |
-| 顶栏「深色 / 浅色」 | 切换明暗主题，自动记住偏好 |
+| Drag on screenshot (even inside an existing box) | Draws a new box and focuses its comment field |
+| Click a box or right-pane item | Selects and scrolls to the paired item |
+| Hover a box or item | Highlights both sides simultaneously |
+| `Delete` | Removes the selected user-drawn box |
+| `←` `→` | Previous / next screenshot |
+| Toggle **Accept** | Marks a preset issue as accepted (unchecked = ignored) |
+| **Extra Notes** | Overall notes for the current screenshot |
+| **Fit** / `−` `100%` `+` | Zooms canvas (50%–250%) with exact coordinate mapping |
+| Topbar **Dark / Light** & **中文 / EN** | Switches theme (Light default) and UI language (EN default), persisted locally |
 
-全部状态自动存 localStorage，键名 `redline::<title>`。「重置」清空，导出前不会丢。
+All review state auto-saves to `localStorage` under `redline::<title>`. Click **Reset** to clear.
 
-## 4. 导出
+## 4. Export
 
-点「导出」：
+Click **Export**:
 
-- **Markdown**：人读、AI 读都行，含每个框的像素坐标与相对百分比。
-- **JSON**：结构化，适合再加工。
+- **Markdown**: human- and AI-readable, including pixel coordinates and relative percentages for every box and preset issue.
+- **JSON**: structured output for downstream tooling.
 
-坐标同时给像素和百分比，因为执行方可能在不同分辨率下复现。
+Both pixel and percentage coordinates are exported so the implementer can locate elements at any resolution.
 
-导出的 Markdown 里，用户画的所有框都会导出（未写备注的标为 `（无备注）`）；问题清单中未勾选且未写备注的条目不会出现——不勾选即忽略（暂不改动）。
+In exported Markdown, all user-drawn boxes are included (empty notes appear as `(No note)`). Preset issues that are neither accepted nor commented are omitted — unchecked means ignored.
 
-## 5. 交给执行方
+## 5. Hand Off to the Implementer
 
-把导出的 Markdown 直接贴给改代码的 AI。它会拿到：
+Paste the exported Markdown to the implementing AI or engineer. It provides:
 
-- 每条问题的严重度、位置描述、问题、建议
-- 框的精确坐标（`x216 y180 · 468×216px`），能在图上复查
-- 你写的评论原文
+- Severity, target control, problem description, and suggested fix for each accepted issue
+- Exact box coordinates (`x216 y180 · 468×216px` and relative `%`)
+- Exact user comments verbatim
 
-当评论较简略或界面元素密集时，建议执行方 AI 直接按导出的 `x, y, w×h px` 坐标（可外扩约 16px 上下文边距）裁剪原图后再读图，避免单靠肉眼估算百分比产生行级偏差。
+When comments are brief or the UI is dense, the receiving AI should crop the original screenshot using the exported `x, y, w×h px` rectangle (plus ~16px context padding) before reading it, rather than estimating percentages by eye.
 
-改完后重新截图，再开一轮红线复查，确认每条问题都已关闭。
+After fixes land, take fresh screenshots and run another redline pass to verify every item is resolved.
 
-## 注意
+## Notes
 
-- **别在板上放业务代码**，它是评审工具不是产品。
-- 板子本身不联网，图片和数据都在本地。发给别人时整个目录打包。
-- `sessionStorage` 只活到标签页关闭；要长期留就导出 JSON。
-- 截图别用 `loading="lazy"`，框选需要图先加载完才能量尺寸。
+- **Keep the board standalone**: it is a zero-dependency review tool, not application code.
+- Works 100% offline with local files; zip the folder to share a review package.
+- `sessionStorage` lasts until the tab closes; export JSON/Markdown to archive long-term.
+- Avoid `loading="lazy"` on screenshots — dimensions must load immediately for accurate coordinates.

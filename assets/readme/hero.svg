@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg"
      width="1200" height="380" viewBox="0 0 1200 380"
      role="img" aria-labelledby="hero-title hero-desc">
-  <title id="hero-title">jade-work — redline 与 judge-me 两个独立的 Agent Skill</title>
-  <desc id="hero-desc">jade-work 包含两个独立的 Agent Skill：redline 用于截图框选、评论与导出坐标清单；judge-me 用于 Worker 与独立上下文 Judge 的 JSON 评分迭代闭环及 Best-of-N 择优。</desc>
+  <title id="hero-title">jade-work — redline and judge-me standalone agent skills</title>
+  <desc id="hero-desc">jade-work hosts two independent agent skills: redline for screenshot bounding-box critique and coordinate export, and judge-me for Worker plus fresh-context Judge JSON scoring loops and Best-of-N selection.</desc>
 
   <!-- Self-contained warm-charcoal frame for consistent Light & Dark GitHub legibility -->
   <rect width="1200" height="380" rx="22" fill="#181613"/>
@@ -10,48 +10,48 @@
 
   <!-- Left column: identity, plain-language value, independent skill pills -->
   <g id="title-block">
-    <rect x="56" y="42" width="276" height="34" rx="17" fill="#25211d" stroke="#3e3830" stroke-width="1"/>
+    <rect x="56" y="42" width="268" height="34" rx="17" fill="#25211d" stroke="#3e3830" stroke-width="1"/>
     <text x="76" y="65"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="18" font-weight="600" fill="#d4ccc0">AGENT SKILLS · 独立工具集</text>
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18" font-weight="600" fill="#d4ccc0">Agent Skills · Standalone</text>
 
     <text x="56" y="144"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
           font-size="64" font-weight="700" letter-spacing="-1.2" fill="#f7f4ee">jade-work</text>
 
     <text x="56" y="198"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="25" font-weight="500" fill="#e2dbd0">把界面问题框出来，</text>
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="25" font-weight="500" fill="#e2dbd0">Frame UI issues on screenshots.</text>
     <text x="56" y="232"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="25" font-weight="500" fill="#e2dbd0">把改动质量判出来。</text>
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="25" font-weight="500" fill="#e2dbd0">Judge code changes independently.</text>
 
     <!-- Two independent skill pills (no connecting line/arrow) -->
     <g id="skill-pill-redline">
-      <rect x="56" y="264" width="228" height="44" rx="10" fill="#24201c" stroke="#c4322b" stroke-width="1.5"/>
+      <rect x="56" y="264" width="250" height="44" rx="10" fill="#24201c" stroke="#c4322b" stroke-width="1.5"/>
       <circle cx="78" cy="286" r="6" fill="#e8635c"/>
       <text x="94" y="293"
             font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
             font-size="20" font-weight="700" fill="#f5f2eb">redline/</text>
-      <text x="190" y="293"
-            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-            font-size="19" font-weight="500" fill="#d8d0c5">界面框选</text>
+      <text x="194" y="293"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+            font-size="19" font-weight="500" fill="#d8d0c5">UI Critique</text>
     </g>
 
     <g id="skill-pill-judge">
-      <rect x="300" y="264" width="256" height="44" rx="10" fill="#24201c" stroke="#3b8d68" stroke-width="1.5"/>
-      <circle cx="322" cy="286" r="6" fill="#4cc38a"/>
-      <text x="338" y="293"
+      <rect x="322" y="264" width="260" height="44" rx="10" fill="#24201c" stroke="#3b8d68" stroke-width="1.5"/>
+      <circle cx="344" cy="286" r="6" fill="#4cc38a"/>
+      <text x="360" y="293"
             font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
             font-size="20" font-weight="700" fill="#f5f2eb">judge-me/</text>
-      <text x="456" y="293"
-            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-            font-size="19" font-weight="500" fill="#d8d0c5">独立评审</text>
+      <text x="474" y="293"
+            font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+            font-size="19" font-weight="500" fill="#d8d0c5">Eval Loop</text>
     </g>
 
     <text x="56" y="344"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="18" font-weight="400" fill="#a8a095">两个 Skill 完全独立 · 可按需单独安装 · MIT</text>
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18" font-weight="400" fill="#a8a095">Two independent skills · Install either or both · MIT</text>
   </g>
 
   <!-- Right column: two independent native visual specimens -->
@@ -64,32 +64,32 @@
           font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
           font-size="18" font-weight="700" fill="#ffffff">redline</text>
     <text x="746" y="73"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="20" font-weight="600" fill="#1a1714">截图框选 · 坐标导出</text>
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="600" fill="#1a1714">Box &amp; Export Coordinates</text>
 
     <!-- Mini dark canvas stage + dual-ring crimson box -->
-    <rect x="630" y="92" width="228" height="92" rx="8" fill="#252320"/>
-    <rect x="644" y="104" width="200" height="68" rx="5" fill="#f2ede4"/>
-    <rect x="656" y="116" width="62" height="14" rx="3" fill="#d4ccc0"/>
-    <rect x="656" y="138" width="48" height="10" rx="3" fill="#e2dbd0"/>
+    <rect x="630" y="92" width="218" height="92" rx="8" fill="#252320"/>
+    <rect x="644" y="104" width="190" height="68" rx="5" fill="#f2ede4"/>
+    <rect x="656" y="116" width="56" height="14" rx="3" fill="#d4ccc0"/>
+    <rect x="656" y="138" width="44" height="10" rx="3" fill="#e2dbd0"/>
     <!-- Dual-ring redline box -->
-    <rect x="726" y="114" width="106" height="44" rx="5" fill="#c4322b" fill-opacity="0.16" stroke="#ffffff" stroke-width="4.5"/>
-    <rect x="726" y="114" width="106" height="44" rx="5" fill="none" stroke="#c4322b" stroke-width="2.5"/>
-    <circle cx="726" cy="114" r="13" fill="#c4322b" stroke="#ffffff" stroke-width="2"/>
-    <text x="721" y="120"
+    <rect x="720" y="114" width="102" height="44" rx="5" fill="#c4322b" fill-opacity="0.16" stroke="#ffffff" stroke-width="4.5"/>
+    <rect x="720" y="114" width="102" height="44" rx="5" fill="none" stroke="#c4322b" stroke-width="2.5"/>
+    <circle cx="720" cy="114" r="13" fill="#c4322b" stroke="#ffffff" stroke-width="2"/>
+    <text x="715" y="120"
           font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
           font-size="18" font-weight="700" fill="#ffffff">1</text>
 
     <!-- Coordinate & comment proof -->
-    <text x="876" y="120"
+    <text x="866" y="120"
           font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
           font-size="19" font-weight="700" fill="#c4322b">x120 y84 · 240×72px</text>
-    <text x="876" y="149"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="19" font-weight="500" fill="#2e2924">按钮间距偏窄，拉开 12px</text>
-    <text x="876" y="176"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="18" font-weight="400" fill="#5b5349">双端对齐 · 导出 Markdown</text>
+    <text x="866" y="149"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="19" font-weight="500" fill="#2e2924">Tight button gap (+12px)</text>
+    <text x="866" y="176"
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18" font-weight="400" fill="#5b5349">Export Markdown / JSON</text>
   </g>
 
   <g id="specimen-judge-me">
@@ -101,15 +101,15 @@
           font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
           font-size="18" font-weight="700" fill="#ffffff">judge-me</text>
     <text x="758" y="257"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="20" font-weight="600" fill="#f5f2eb">Worker + 独立 Judge</text>
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="20" font-weight="600" fill="#f5f2eb">Worker + Fresh Judge</text>
 
     <rect x="1044" y="236" width="80" height="28" rx="6" fill="#163a2a" stroke="#4cc38a" stroke-width="1.5"/>
     <text x="1061" y="256"
           font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
           font-size="18" font-weight="700" fill="#4cc38a">PASS</text>
 
-    <!-- JSON verdict snippet (split into two positioned nodes for clean spacing) -->
+    <!-- JSON verdict snippet -->
     <text x="630" y="296"
           font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
           font-size="19" font-weight="500" fill="#dfd8cc">"total_score": <tspan fill="#4cc38a" font-weight="700">0.94</tspan></text>
@@ -117,7 +117,7 @@
           font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
           font-size="19" font-weight="500" fill="#dfd8cc">"delta": <tspan fill="#4cc38a" font-weight="700">+0.09</tspan></text>
     <text x="630" y="326"
-          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-size="18" font-weight="400" fill="#b5ada1">全新上下文盲审 · blocking_issues: [] · 采纳基线</text>
+          font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif"
+          font-size="18" font-weight="400" fill="#b5ada1">Isolated context · blocking_issues: [] · Adopted</text>
   </g>
 </svg>

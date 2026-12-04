@@ -1,14 +1,14 @@
-# 数据格式
+# Data Format
 
-`board.html` 读 `window.REVIEW_DATA`。三种来源，优先级从高到低：
+`board.html` reads `window.REVIEW_DATA` from three sources (highest priority first):
 
-1. `?data=<文件名>.js` 显式指定（无参打开时不会自动探测同名文件，避免控制台 404）
-2. 页面里拖入或选择的 `.js` / `.json` 文件（支持 `window.REVIEW_DATA = {...}` 及标准 JSON）
-3. 拖入图片自动生成（无 issues）
+1. Explicit `?data=<file>.js` query parameter (opening with no parameter does not auto-probe files, avoiding console 404s)
+2. Dropped or selected `.js` / `.json` file on the boot screen (supports `window.REVIEW_DATA = {...}` and standard JSON)
+3. Dropped or selected images (auto-generates shots with empty `issues`)
 
 ---
 
-## 顶层结构
+## Top-Level Structure
 
 ```js
 window.REVIEW_DATA = {
@@ -17,108 +17,108 @@ window.REVIEW_DATA = {
 };
 ```
 
-### meta
+### `meta`
 
-| 字段 | 类型 | 必填 | 说明 |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `title` | string | 是 | 显示在顶栏，同时是 localStorage 键的一部分。换标题等于换一份评审记录。 |
-| `commit` | string | 否 | 版本或 commit，显示在顶栏。 |
-| `viewports` | string | 否 | 例如 `桌面 1440×900 / 移动 390×844`。 |
-| `dir` | string | 否 | 图片目录前缀。图片和 `board.html` 同级时留空。 |
+| `title` | string | Yes | Displayed in the topbar and used as part of the `localStorage` key (`redline::<title>`). Changing the title starts a new review record. |
+| `commit` | string | No | Version or commit hash shown in the topbar. |
+| `viewports` | string | No | Viewport summary, e.g. `Desktop 1440×900 / Mobile 390×844`. |
+| `dir` | string | No | Image directory prefix. Leave empty `""` when images sit next to `board.html`. |
 
-### shots[]
+### `shots[]`
 
-| 字段 | 类型 | 必填 | 说明 |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `id` | string | 是 | 截图编号，`"01"`。用于拼问题 id，稳定不复用。 |
-| `file` | string | 是 | 图片文件名。也接受 `data:` / `blob:` / `http(s):` 绝对地址。 |
-| `w` `h` | number | 是 | 图片像素尺寸。导出时的 px 坐标靠它换算，写错坐标就错。 |
-| `name` | string | 是 | 截图名称，如 `对话页 · 首屏`。 |
-| `group` | string | 是 | 左侧栏分组，如 `桌面 · 对话`。同组连续出现才合并成一组标题。 |
-| `invalid` | boolean | 否 | 标记这张截图无效（拍错了），会显示角标。 |
-| `issues` | array | 是 | 问题清单，可以是空数组。 |
+| `id` | string | Yes | Shot identifier, e.g. `"01"`. Used as prefix for issue IDs; keep stable. |
+| `file` | string | Yes | Image filename, or absolute `data:` / `blob:` / `http(s):` URL. |
+| `w`, `h` | number | Yes | Native pixel dimensions used to compute exported `px` coordinates. |
+| `name` | string | Yes | Display name, e.g. `Dashboard · Overview`. |
+| `group` | string | Yes | Sidebar group heading, e.g. `Desktop · Core`. Consecutive shots with the same group share one heading. |
+| `invalid` | boolean | No | Flags a bad/mis-captured screenshot with a warning badge. |
+| `issues` | array | Yes | Preset issue list (may be empty `[]`). |
 
-### issues[]
+### `issues[]`
 
-| 字段 | 类型 | 必填 | 说明 |
+| Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `id` | string | 是 | `<截图号>-<字母>`，如 `01-a`。全局唯一。 |
-| `sev` | string | 是 | `critical` / `high` / `medium` / `low`。 |
-| `where` | string | 是 | 位置，写清是哪个控件。 |
-| `problem` | string | 是 | 观察到什么、为什么是问题。 |
-| `fix` | string | 是 | 具体怎么改，能落到数值最好。 |
-| `b` | number[4] | 否 | 归一化框 `[x, y, w, h]`，全部 0–1。不给就不在图上画框。 |
-| `alias` | string | 否 | 重复项指向主条目 id。给了 `alias` 就不要再写 `problem` / `fix`。 |
+| `id` | string | Yes | Globally unique `<shot>-<letter>` ID, e.g. `01-a`. |
+| `sev` | string | Yes | `critical` / `high` / `medium` / `low`. |
+| `where` | string | Yes | Target UI control or area. |
+| `problem` | string | Yes | What is observed and why it is a problem. |
+| `fix` | string | Yes | Concrete fix, ideally with exact values. |
+| `b` | number[4] | No | Normalized bounding box `[x, y, w, h]`, all `0–1`. Omit if no overlay box is needed. |
+| `alias` | string | No | Points a duplicate occurrence to its primary issue ID. Omit `problem` and `fix` when `alias` is set. |
 
 ---
 
-## 归一化坐标
+## Normalized Coordinates
 
-`b: [0.42, 0.55, 0.16, 0.05]` 表示：距左边 42%、距顶部 55%，宽 16%、高 5%。
+`b: [0.42, 0.55, 0.16, 0.05]` means: 42% from left, 55% from top, 16% wide, 5% tall.
 
-像素换算（导出时自动做）：
+Pixel conversion (computed automatically on export):
 
 ```text
-x_px = round(x * w)    y_px = round(y * h)
-w_px = round(w * w)    h_px = round(h * h)   // 注意 w 既是归一化宽度也是图片宽，变量名别混
+x_px = round(b[0] * shot.w)    y_px = round(b[1] * shot.h)
+w_px = round(b[2] * shot.w)    h_px = round(b[3] * shot.h)
 ```
 
-实际代码里用 `pxOfBox(shot, b)`，直接给 `{ x, y, w, h }` 像素值。
+In `board.html`, `pxOfBox(shot, b)` returns `{ x, y, w, h }`.
 
-**只写归一化值。** 写像素会在不同分辨率下错位。
+**Always store normalized `0–1` values.** Hardcoded pixels drift across resolutions.
 
 ---
 
-## 重复项（alias）
+## Duplicate Issues (`alias`)
 
-同一问题在多张截图出现时，只写一次描述：
+When the same issue appears across multiple screenshots, describe it once:
 
 ```js
-// 主条目
-{ id: "01-a", sev: "high", where: "右栏两块大卡", problem: "…", fix: "…", b: [0.78, 0.13, 0.20, 0.10] }
+// Primary issue
+{ id: "01-a", sev: "high", where: "Primary action button", problem: "…", fix: "…", b: [0.78, 0.13, 0.20, 0.10] }
 
-// 别处的同问题
-{ id: "05-b", alias: "01-a", where: "右检查器", b: [0.78, 0.13, 0.20, 0.10] }
+// Duplicate occurrence on another shot
+{ id: "05-b", alias: "01-a", where: "Detail action button", b: [0.78, 0.13, 0.20, 0.10] }
 ```
 
-- 重复项只保留定位框，不占问题清单。
-- 勾选主条目，所有重复项一起变成已采纳。
-- 导出的 Markdown 里，重复项以「同问题也出现于」附在主条目下面，带各自坐标。
+- Aliases draw their own box on the screenshot without duplicating the issue card.
+- Accepting the primary issue automatically marks all aliases as accepted.
+- Exported Markdown lists aliases under `Also appears in:` with each shot's pixel coordinates.
 
-哪些情况算重复：同一个组件在多个页面重复出现同样的毛病。**不算**重复：症状相同但改法不同（不同代码位置），那种要各写一条。
+Use `alias` only when the **same component** causes the **same bug** across pages. If two bugs look similar but require different fixes in different code paths, write two separate issues.
 
 ---
 
-## 完整示例
+## Full Example
 
 ```js
 window.REVIEW_DATA = {
   meta: {
-    title: "Parink v0.4.0 · UI 评审",
-    commit: "abef634",
-    viewports: "桌面 1524×694 / 移动 390×844 @DPR2",
+    title: "Acme Workspace v1.2 · UI Review",
+    commit: "a1b2c3d",
+    viewports: "Desktop 1440×900 / Mobile 390×844",
     dir: "shots/",
   },
   shots: [
     {
-      id: "01", file: "d01-library.png", w: 1524, h: 694,
-      name: "角色卡库 · 空对话态", group: "桌面 · 库",
+      id: "01", file: "d01-dashboard.png", w: 1440, h: 900,
+      name: "Dashboard · Empty State", group: "Desktop · Core",
       issues: [
-        { id: "01-a", sev: "high", where: "主区空态",
-          problem: "空态垂直居中在内容区，但顶栏 48px 未计入，视觉重心偏低。",
-          fix: "容器高度扣掉顶栏，或把 h1 上移补偿。",
+        { id: "01-a", sev: "high", where: "Empty-state block",
+          problem: "Vertically centered without subtracting the 56px topbar, so visual weight sits low.",
+          fix: "Subtract topbar height from container or offset vertical center by -28px.",
           b: [0.335, 0.470, 0.330, 0.075] },
-        { id: "01-b", sev: "low", where: "顶栏标题",
-          problem: "只有两个字，无数量、无上下文。",
-          fix: "补上数量「角色卡 · 3」。",
+        { id: "01-b", sev: "low", where: "Header title",
+          problem: "Shows only a generic label with no item count or context.",
+          fix: "Include count, e.g. 'Projects · 3'.",
           b: [0.070, 0.010, 0.070, 0.050] },
       ],
     },
     {
-      id: "05", file: "d05-chat-top.png", w: 1524, h: 694,
-      name: "对话页 · 滚到顶部", group: "桌面 · 对话",
+      id: "05", file: "d05-detail.png", w: 1440, h: 900,
+      name: "Project Detail · Top", group: "Desktop · Detail",
       issues: [
-        { id: "05-b", alias: "01-a", where: "右检查器", b: [0.790, 0.300, 0.200, 0.680] },
+        { id: "05-b", alias: "01-a", where: "Right inspector", b: [0.790, 0.300, 0.200, 0.680] },
       ],
     },
   ],
@@ -127,40 +127,40 @@ window.REVIEW_DATA = {
 
 ---
 
-## 导出格式
+## Export Formats
 
 ### Markdown
 
 ```markdown
 # <meta.title>
 
-- 版本：`<meta.commit>`
-- 视口：<meta.viewports>
-- 统计：采纳 3/12，框 5 个（含评论 4），未处理 9
+- Version: `<meta.commit>`
+- Viewports: <meta.viewports>
+- Summary: Accepted 3/12, Boxes 5 (with notes 4), Unchecked 9
 
-> 框坐标格式：`框N @ x,y · w×h px`，以截图左上角为原点。
+> Box coordinate format: `Box N @ x,y · w×h px`, origin at top-left of screenshot.
 
-## 桌面 · 库
+## Desktop · Core
 
-### 01 角色卡库 · 空对话态
-`d01-library.png` (1524×694)
+### 01 Dashboard · Empty State
+`d01-dashboard.png` (1440×900)
 
-**我圈的框：**
+**My Boxes:**
 
-- **框1** @ `x216 y180 · 468×216px`（相对 14.2%, 25.9%，尺寸 30.7%×31.1%）
-  - 这里的留白太大
+- **Box 1** @ `x216 y180 · 468×216px` (15.0%, 20.0%, size 32.5%×24.0%)
+  - Too much whitespace here
 
-**问题清单：**
+**Issue List:**
 
-- [x] `01-a` [HIGH] 采纳 — 主区空态 @ `x511 y326 · 503×52px`（相对 33.5%, 47.0%，尺寸 33.0%×7.5%）
-  - 问题：…
-  - 建议：…
+- [x] `01-a` [HIGH] Accepted — Empty-state block @ `x482 y423 · 475×68px` (33.5%, 47.0%, size 33.0%×7.5%)
+  - Problem: …
+  - Fix: …
 ```
 
-用户画的所有框都会导出（未写备注的标为 `（无备注）`）；问题清单里只有**勾选过或写过备注**的条目才进导出，不勾选即忽略（暂不改动）。
+All user-drawn boxes are exported (empty notes appear as `(No note)`). Preset issues are exported only when **accepted or commented**; unchecked items are ignored.
 
 ### JSON
 
 `{ meta, exportedAt, shots: [{ id, name, group, file, width, height, extra, regions: [{ index, px, norm, note }], issues: [{ id, sev, where, problem, fix, box, px, accepted, note, also }] }] }`
 
-`regions` 是你画的框，`issues` 是清单里的条目，两者独立。`also` 列出该问题的重复出现位置及各自像素坐标。
+`regions` holds user-drawn boxes and `issues` holds preset items independently. `also` lists duplicate occurrences with their shot ID, filename, normalized box, and pixel coordinates.

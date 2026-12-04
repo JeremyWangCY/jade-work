@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,10 +10,12 @@
     if (localStorage.getItem("redline::theme") === "dark") {
       document.querySelector('meta[name="color-scheme"]').content = "dark";
     }
+    var lang = localStorage.getItem("redline::lang");
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   } catch (e) {}
 })();
 </script>
-<title>Redline 评审板</title>
+<title>Redline</title>
 <style>
   :root {
     color-scheme: light;
@@ -875,30 +877,32 @@
   .boot-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .boot-btn.primary:hover { background: var(--accent-hover); }
   .boot-hint { margin: 0; color: var(--muted); font-size: var(--fs-meta); }
+  .boot-bar { position: fixed; top: 14px; right: 16px; display: flex; gap: 8px; z-index: 30; }
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <h1 id="pageTitle">Redline 评审板</h1>
+  <h1 id="pageTitle">Redline</h1>
   <span class="meta" id="metaLine"></span>
   <span class="spacer"></span>
-  <span class="save-state"><i class="save-dot" id="saveDot"></i><span id="saveText">自动保存</span></span>
+  <span class="save-state"><i class="save-dot" id="saveDot"></i><span id="saveText">Auto-saved</span></span>
   <span class="counter" id="counter"></span>
-  <button id="btnTheme" type="button" title="切换浅色或深色主题">深色</button>
-  <button class="ghost" id="btnReset" type="button">重置</button>
-  <button class="primary" id="btnExport" type="button">导出</button>
+  <button id="btnLang" type="button" title="Switch language">中文</button>
+  <button id="btnTheme" type="button" title="Toggle light or dark theme">Dark</button>
+  <button class="ghost" id="btnReset" type="button">Reset</button>
+  <button class="primary" id="btnExport" type="button">Export</button>
 </div>
 
 <div class="layout">
   <aside class="sidebar">
     <div class="sb-head">
-      <input id="search" type="search" placeholder="搜索截图或问题">
-      <div class="sb-filters" id="filters" role="group" aria-label="筛选截图">
-        <button type="button" data-filter="all" aria-pressed="true">全部</button>
-        <button type="button" data-filter="todo" aria-pressed="false">待办</button>
-        <button type="button" data-filter="framed" aria-pressed="false">有框</button>
-        <button type="button" data-filter="done" aria-pressed="false">完成</button>
+      <input id="search" type="search" placeholder="Search shots or issues">
+      <div class="sb-filters" id="filters" role="group" aria-label="Filter shots">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="todo" aria-pressed="false">Todo</button>
+        <button type="button" data-filter="framed" aria-pressed="false">Boxes</button>
+        <button type="button" data-filter="done" aria-pressed="false">Done</button>
       </div>
     </div>
     <div class="sb-list" id="sbList"></div>
@@ -907,29 +911,29 @@
   <section class="work">
     <div class="work-head">
       <span class="work-no" id="wNo">—</span>
-      <span class="work-name" id="wName">载入中</span>
-      <span class="invalid-flag" id="wInvalid" style="display:none">截图无效</span>
+      <span class="work-name" id="wName">Loading</span>
+      <span class="invalid-flag" id="wInvalid" style="display:none">Invalid shot</span>
       <span class="work-file" id="wFile"></span>
       <span class="spacer"></span>
-      <button class="nav-btn" id="btnPrev" type="button">← 上一张</button>
-      <button class="nav-btn" id="btnNext" type="button">下一张 →</button>
+      <button class="nav-btn" id="btnPrev" type="button">← Prev</button>
+      <button class="nav-btn" id="btnNext" type="button">Next →</button>
     </div>
     <div class="work-body">
       <div class="pane-img" id="paneImg">
         <div class="canvas-tools">
-          <div class="zoom-group" role="group" aria-label="画布缩放">
-            <button type="button" id="btnZoomFit" aria-pressed="true">适应</button>
-            <button type="button" id="btnZoomOut" title="缩小">−</button>
-            <button type="button" id="btnZoomReset" class="zoom-pct" title="恢复 100%">100%</button>
-            <button type="button" id="btnZoomIn" title="放大">+</button>
+          <div class="zoom-group" role="group" aria-label="Canvas zoom">
+            <button type="button" id="btnZoomFit" aria-pressed="true">Fit</button>
+            <button type="button" id="btnZoomOut" title="Zoom out">−</button>
+            <button type="button" id="btnZoomReset" class="zoom-pct" title="Reset to 100%">100%</button>
+            <button type="button" id="btnZoomIn" title="Zoom in">+</button>
           </div>
           <span class="legend">
-            <span><i class="mine"></i>我的框</span>
-            <span><i class="ai"></i>问题清单</span>
-            <span><i class="dup"></i>重复出现</span>
+            <span><i class="mine"></i><span id="legMine">My Boxes</span></span>
+            <span><i class="ai"></i><span id="legIssues">Issue List</span></span>
+            <span><i class="dup"></i><span id="legDup">Duplicate</span></span>
           </span>
           <span class="spacer"></span>
-          <button class="sm" id="btnClearRegions" type="button">清空框</button>
+          <button class="sm" id="btnClearRegions" type="button">Clear Boxes</button>
         </div>
         <div class="stage-scroll" id="stageScroll"></div>
       </div>
@@ -943,12 +947,12 @@
 <div class="modal" id="modal">
   <div class="modal-box">
     <div class="modal-head">
-      <h3>导出结果</h3>
+      <h3 id="modalTitle">Export</h3>
       <span class="spacer"></span>
-      <button id="btnCopy" type="button">复制</button>
-      <button id="btnDownloadMd" type="button">下载 .md</button>
-      <button id="btnDownloadJson" type="button">下载 .json</button>
-      <button class="ghost" id="btnCloseModal" type="button">关闭</button>
+      <button id="btnCopy" type="button">Copy</button>
+      <button id="btnDownloadMd" type="button">Download .md</button>
+      <button id="btnDownloadJson" type="button">Download .json</button>
+      <button class="ghost" id="btnCloseModal" type="button">Close</button>
     </div>
     <div class="modal-body">
       <p class="hint" id="modalHint"></p>
@@ -960,18 +964,17 @@
 <div class="toast" id="toast"></div>
 
 <script>
-/* 数据源（按优先级）：
-   1. ?boot=1              从导入态暂存的 sessionStorage 恢复
-   2. ?data=<file.js>      显式指定的数据文件（避免无参打开时探测产生 404）
-   3. 页面上手动拖入图片或 .js / .json 数据文件
-   都没有时进入导入态。 */
+/* Data sources (by priority):
+   1. ?boot=1              Restore from sessionStorage
+   2. ?data=<file.js>      Explicit data script (no auto-probe 404)
+   3. Drag-and-drop / file picker for images or .js/.json files */
 (function () {
   const q = new URLSearchParams(location.search);
   if (q.get("boot") === "1") {
     try {
       const raw = sessionStorage.getItem("redline::boot");
       if (raw) { window.REVIEW_DATA = JSON.parse(raw); return; }
-    } catch (e) { /* 落到下面继续尝试文件 */ }
+    } catch (e) {}
   }
   const explicit = q.get("data");
   if (!explicit) return;
@@ -983,16 +986,226 @@
 })();
 </script>
 <script>
-/* 主题切换：默认浅色，仅当用户手动切换为深色时持久化到 localStorage */
+/* i18n (EN default + live EN/中文 toggle persisted to redline::lang) & Theme (Light default + Dark toggle) */
 (function () {
+  const I18N = {
+    en: {
+      htmlLang: "en",
+      appTitle: "Redline",
+      langToggle: "中文",
+      langTitle: "Switch to Chinese",
+      themeDark: "Dark",
+      themeLight: "Light",
+      themeTitle: "Toggle light or dark theme",
+      autoSaved: "Auto-saved",
+      saved: "Saved",
+      saveFailed: "Save failed",
+      reset: "Reset",
+      exportBtn: "Export",
+      searchPlaceholder: "Search shots or issues",
+      filterAll: "All",
+      filterTodo: "Todo",
+      filterFramed: "Boxes",
+      filterDone: "Done",
+      invalidShot: "Invalid shot",
+      prev: "← Prev",
+      next: "Next →",
+      zoomFit: "Fit",
+      zoomOut: "Zoom out",
+      zoomReset: "Reset to 100%",
+      zoomIn: "Zoom in",
+      legMine: "My Boxes",
+      legIssues: "Issue List",
+      legDup: "Duplicate",
+      clearBoxes: "Clear Boxes",
+      modalTitle: "Export",
+      copy: "Copy",
+      copied: "Copied",
+      downloadMd: "Download .md",
+      downloadJson: "Download .json",
+      close: "Close",
+      shotsCount: (n) => `${n} ${n === 1 ? "shot" : "shots"}`,
+      counterHtml: (c) => `Accepted <b>${c.accepted}</b>/${c.total} · Boxes <b>${c.regionCount}</b> · Open ${c.open}`,
+      sbBoxTag: (n) => `Boxes ${n}`,
+      sbCritTag: "Critical",
+      sbNoItems: "No items",
+      sbEmpty: "No matching shots",
+      myBoxes: "My Boxes",
+      noBoxes: "No boxes yet",
+      locate: "Locate",
+      del: "Delete",
+      notePlaceholder: "Describe the issue",
+      issueList: "Issue List",
+      noIssues: "No preset issues",
+      accept: "Accept",
+      accepted: "Accepted",
+      issueNotePlaceholder: "Add a note",
+      dupHeading: "Duplicate Issues",
+      sameAs: "Same as",
+      followsPrimary: "follows primary item",
+      aliasBadge: "Dup",
+      extraNotes: "Extra Notes",
+      extraPlaceholder: "Additional notes",
+      importedImg: "Imported image",
+      importedGroup: "Imported",
+      defaultGroup: "Default",
+      defaultBoardTitle: "Redline Board",
+      shotFallback: (id) => `Shot ${id}`,
+      sev: { critical: "Critical", high: "High", medium: "Medium", low: "Low" },
+      confirmClearBoxes: (n) => `Clear all ${n} boxes on this screenshot?`,
+      confirmReset: "Clear all accepted items, boxes, and notes?",
+      resetDone: "Reset complete",
+      modalHint: (c) => `Accepted ${c.accepted}/${c.total}, Boxes ${c.regionCount} (with notes ${c.regionNotes}).`,
+      bootTitle: "Redline",
+      bootSub: "Drop screenshots to start marking up, or load a <code>.js</code> / <code>.json</code> data file.",
+      bootErr: (src) => `Failed to load data file <code>${src}</code>. Check the path or drop a file below.`,
+      bootDropTitle: "Drop PNG / JPG or data file here",
+      bootDropSub: "Multiple screenshots sort by filename; board-data.js / .json supported",
+      bootPickImgs: "Select Images",
+      bootPickData: "Load Data .js / .json",
+      bootHint: "Load with data: <code>board.html?data=board-data.js</code>",
+      parseErrPrefix: "Failed to parse data file: ",
+      missingShots: "Missing valid shots array",
+      mdDefaultTitle: "UI Review",
+      mdVersion: (v) => `- Version: \`${v}\``,
+      mdViewports: (v) => `- Viewports: ${v}`,
+      mdStats: (c) => `- Summary: Accepted ${c.accepted}/${c.total}, Boxes ${c.regionCount} (with notes ${c.regionNotes}), Unchecked ${c.open}`,
+      mdLegend: "> Box coordinate format: `Box N @ x,y · w×h px`, origin at top-left of screenshot.",
+      mdImportedRef: (name) => `Imported image ${name}`,
+      mdMyBoxes: "**My Boxes:**",
+      mdBoxLine: (idx, px, r) => `- **Box ${idx}** @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\` (${(r.x * 100).toFixed(1)}%, ${(r.y * 100).toFixed(1)}%, size ${(r.w * 100).toFixed(1)}%×${(r.h * 100).toFixed(1)}%)`,
+      mdNoNote: "  - (No note)",
+      mdIssues: "**Issue List:**",
+      mdTagAccepted: "Accepted",
+      mdTagNote: "Note",
+      mdIssueCoord: (px, b) => ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\` (${(b[0] * 100).toFixed(1)}%, ${(b[1] * 100).toFixed(1)}%, size ${(b[2] * 100).toFixed(1)}%×${(b[3] * 100).toFixed(1)}%)`,
+      mdProblem: (v) => `  - Problem: ${v}`,
+      mdFix: (v) => `  - Fix: ${v}`,
+      mdMyNote: (v) => `  - Note: ${v}`,
+      mdAlso: (items) => `  - Also appears in: ${items.join(", ")}`,
+      mdAlsoItem: (aid, file, px) => `${aid} (\`${file}\` @ x${px.x} y${px.y} · ${px.w}×${px.h}px)`,
+      mdEcho: (id, alias, px) => `- \`${id}\` (Accepted, same as \`${alias}\`)${px ? ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`` : ""}`,
+      mdExtra: (v) => `**Extra Notes:** ${v}`,
+      mdOpenNote: (n) => `> ${n} unchecked ${n === 1 ? "item is" : "items are"} ignored.`,
+    },
+    zh: {
+      htmlLang: "zh-CN",
+      appTitle: "Redline 评审板",
+      langToggle: "EN",
+      langTitle: "Switch to English",
+      themeDark: "深色",
+      themeLight: "浅色",
+      themeTitle: "切换浅色或深色主题",
+      autoSaved: "自动保存",
+      saved: "已保存",
+      saveFailed: "保存失败",
+      reset: "重置",
+      exportBtn: "导出",
+      searchPlaceholder: "搜索截图或问题",
+      filterAll: "全部",
+      filterTodo: "待办",
+      filterFramed: "有框",
+      filterDone: "完成",
+      invalidShot: "截图无效",
+      prev: "← 上一张",
+      next: "下一张 →",
+      zoomFit: "适应",
+      zoomOut: "缩小",
+      zoomReset: "恢复 100%",
+      zoomIn: "放大",
+      legMine: "我的框",
+      legIssues: "问题清单",
+      legDup: "重复出现",
+      clearBoxes: "清空框",
+      modalTitle: "导出结果",
+      copy: "复制",
+      copied: "已复制",
+      downloadMd: "下载 .md",
+      downloadJson: "下载 .json",
+      close: "关闭",
+      shotsCount: (n) => `${n} 张图`,
+      counterHtml: (c) => `采纳 <b>${c.accepted}</b>/${c.total} · 框 <b>${c.regionCount}</b> · 未处理 ${c.open}`,
+      sbBoxTag: (n) => `框 ${n}`,
+      sbCritTag: "致命",
+      sbNoItems: "无条目",
+      sbEmpty: "没有匹配的截图",
+      myBoxes: "我的框",
+      noBoxes: "暂无框选",
+      locate: "定位",
+      del: "删除",
+      notePlaceholder: "填写问题描述",
+      issueList: "问题清单",
+      noIssues: "暂无预置问题",
+      accept: "采纳",
+      accepted: "已采纳",
+      issueNotePlaceholder: "补充备注",
+      dupHeading: "同问题重复出现",
+      sameAs: "同",
+      followsPrimary: "状态跟随主条目",
+      aliasBadge: "同",
+      extraNotes: "额外评价",
+      extraPlaceholder: "补充评价",
+      importedImg: "导入图片",
+      importedGroup: "导入",
+      defaultGroup: "默认",
+      defaultBoardTitle: "评审板",
+      shotFallback: (id) => `截图 ${id}`,
+      sev: { critical: "致命", high: "高", medium: "中", low: "低" },
+      confirmClearBoxes: (n) => `清空这张图上的 ${n} 个框？`,
+      confirmReset: "清空全部勾选、框、备注与评价？",
+      resetDone: "已重置",
+      modalHint: (c) => `采纳 ${c.accepted}/${c.total} 条，框 ${c.regionCount} 个（含评论 ${c.regionNotes}）。`,
+      bootTitle: "Redline 评审板",
+      bootSub: "拖入截图即可开始标注，或载入 <code>.js</code> / <code>.json</code> 数据文件。",
+      bootErr: (src) => `未能加载数据文件 <code>${src}</code>，请检查路径或直接拖入文件。`,
+      bootDropTitle: "把 PNG / JPG 或数据文件拖到这里",
+      bootDropSub: "支持多张截图按文件名排序，也支持直接拖入 board-data.js",
+      bootPickImgs: "选择图片",
+      bootPickData: "载入数据 .js / .json",
+      bootHint: "带数据打开：<code>board.html?data=board-data.js</code>",
+      parseErrPrefix: "数据文件解析失败：",
+      missingShots: "缺少有效的 shots 数组",
+      mdDefaultTitle: "UI 评审",
+      mdVersion: (v) => `- 版本：\`${v}\``,
+      mdViewports: (v) => `- 视口：${v}`,
+      mdStats: (c) => `- 统计：采纳 ${c.accepted}/${c.total}，框 ${c.regionCount} 个（含评论 ${c.regionNotes}），未处理 ${c.open}`,
+      mdLegend: "> 框坐标格式：`框N @ x,y · w×h px`，以截图左上角为原点。",
+      mdImportedRef: (name) => `导入图片 ${name}`,
+      mdMyBoxes: "**我圈的框：**",
+      mdBoxLine: (idx, px, r) => `- **框${idx}** @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`（相对 ${(r.x * 100).toFixed(1)}%, ${(r.y * 100).toFixed(1)}%，尺寸 ${(r.w * 100).toFixed(1)}%×${(r.h * 100).toFixed(1)}%）`,
+      mdNoNote: "  - （无备注）",
+      mdIssues: "**问题清单：**",
+      mdTagAccepted: "采纳",
+      mdTagNote: "备注",
+      mdIssueCoord: (px, b) => ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`（相对 ${(b[0] * 100).toFixed(1)}%, ${(b[1] * 100).toFixed(1)}%，尺寸 ${(b[2] * 100).toFixed(1)}%×${(b[3] * 100).toFixed(1)}%）`,
+      mdProblem: (v) => `  - 问题：${v}`,
+      mdFix: (v) => `  - 建议：${v}`,
+      mdMyNote: (v) => `  - 我的备注：${v}`,
+      mdAlso: (items) => `  - 同问题也出现于：${items.join("、")}`,
+      mdAlsoItem: (aid, file, px) => `${aid}（\`${file}\` @ x${px.x} y${px.y} · ${px.w}×${px.h}px）`,
+      mdEcho: (id, alias, px) => `- \`${id}\`（采纳，同 \`${alias}\`）${px ? ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`` : ""}`,
+      mdExtra: (v) => `**额外评价：** ${v}`,
+      mdOpenNote: (n) => `> 未处理的 ${n} 条按「暂不改动」处理。`,
+    }
+  };
+
+  let lang = "en";
+  try {
+    if (localStorage.getItem("redline::lang") === "zh") lang = "zh";
+  } catch (e) {}
+  document.documentElement.lang = I18N[lang].htmlLang;
+
   const meta = document.querySelector('meta[name="color-scheme"]');
   function currentTheme() {
     return meta.content === "dark" ? "dark" : "light";
   }
+  function T() { return I18N[lang]; }
   function syncThemeBtn() {
-    const btn = document.getElementById("btnTheme");
-    if (!btn) return;
-    btn.textContent = currentTheme() === "dark" ? "浅色" : "深色";
+    const t = T();
+    document.querySelectorAll("#btnTheme, #bootTheme").forEach((btn) => {
+      btn.textContent = currentTheme() === "dark" ? t.themeLight : t.themeDark;
+      btn.title = t.themeTitle;
+    });
   }
   function toggleTheme() {
     const target = currentTheme() === "dark" ? "light" : "dark";
@@ -1003,17 +1216,33 @@
     } catch (e) {}
     syncThemeBtn();
   }
+  function setLang(next) {
+    lang = next === "zh" ? "zh" : "en";
+    document.documentElement.lang = I18N[lang].htmlLang;
+    try {
+      if (lang === "zh") localStorage.setItem("redline::lang", "zh");
+      else localStorage.removeItem("redline::lang");
+    } catch (e) {}
+    syncThemeBtn();
+    if (window.__REDLINE_ON_LANG__) window.__REDLINE_ON_LANG__();
+  }
+  function toggleLang() { setLang(lang === "en" ? "zh" : "en"); }
+
   window.addEventListener("storage", (e) => {
     if (e.key === "redline::theme") {
       meta.content = e.newValue === "dark" ? "dark" : "light";
       syncThemeBtn();
+    } else if (e.key === "redline::lang") {
+      setLang(e.newValue === "zh" ? "zh" : "en");
     }
   });
+  window.__REDLINE_T__ = T;
+  window.__REDLINE_LANG__ = () => lang;
+  window.__REDLINE_TOGGLE_LANG__ = toggleLang;
   window.__REDLINE_SYNC_THEME__ = syncThemeBtn;
   window.__REDLINE_TOGGLE_THEME__ = toggleTheme;
 })();
 
-/* 数据可能是异步 <script> 加载的，等 load 之后再读 window.REVIEW_DATA */
 window.addEventListener("load", function () { boot(); });
 if (document.readyState === "complete") boot();
 
@@ -1022,6 +1251,7 @@ function boot() {
   if (window.__REDLINE_BOOTED__) return;
   window.__REDLINE_BOOTED__ = true;
 
+  const T = window.__REDLINE_T__;
   const DATA = (window.REVIEW_DATA && Array.isArray(window.REVIEW_DATA.shots) && window.REVIEW_DATA.shots.length)
     ? window.REVIEW_DATA.shots
     : null;
@@ -1033,46 +1263,56 @@ function boot() {
     appNodes.forEach((n) => { n.hidden = true; });
     const wrap = document.createElement("div");
     wrap.className = "boot-wrap";
-    const errHtml = window.__BOARD_NO_DATA__
-      ? `<p class="boot-err">未能加载数据文件 <code>${String(window.__BOARD_DATA_SRC__ || "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]))}</code>，请检查路径或直接拖入文件。</p>`
-      : "";
-    wrap.innerHTML = `
-      <div class="boot">
-        <h2>Redline 评审板</h2>
-        <p>拖入截图即可开始标注，或载入 <code>.js</code> / <code>.json</code> 数据文件。</p>
-        ${errHtml}
-        <div class="boot-drop" id="bootDrop">
-          <strong>把 PNG / JPG 或数据文件拖到这里</strong>
-          <small>支持多张截图按文件名排序，也支持直接拖入 board-data.js</small>
-        </div>
-        <div class="boot-actions">
-          <label class="boot-btn primary">选择图片<input type="file" id="bootImgs" accept="image/*" multiple hidden></label>
-          <label class="boot-btn">载入数据 .js / .json<input type="file" id="bootData" accept=".js,.json,application/json" hidden></label>
-        </div>
-        <p class="boot-hint">带数据打开：<code>board.html?data=board-data.js</code></p>
-      </div>`;
     document.body.appendChild(wrap);
 
-    const bootEl = wrap.querySelector(".boot");
-    bootEl.addEventListener("dragover", (e) => { e.preventDefault(); });
-    bootEl.addEventListener("drop", (e) => {
-      e.preventDefault();
-      const files = [...e.dataTransfer.files];
-      const imgs = files.filter((f) => f.type.startsWith("image/"));
-      const data = files.find((f) => /\.(js|json)$/i.test(f.name));
-      if (data) { readDataFile(data); return; }
-      if (imgs.length) startFromImages(imgs);
-    });
-    document.getElementById("bootImgs").addEventListener("change", (e) => {
-      const imgs = [...e.target.files].filter((f) => f.type.startsWith("image/"));
-      e.target.value = "";
-      if (imgs.length) startFromImages(imgs);
-    });
-    document.getElementById("bootData").addEventListener("change", (e) => {
-      const f = e.target.files[0];
-      e.target.value = "";
-      if (f) readDataFile(f);
-    });
+    function renderBoot() {
+      const t = T();
+      document.title = t.appTitle;
+      const safeSrc = String(window.__BOARD_DATA_SRC__ || "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+      const errHtml = window.__BOARD_NO_DATA__ ? `<p class="boot-err">${t.bootErr(safeSrc)}</p>` : "";
+      wrap.innerHTML = `
+        <div class="boot-bar">
+          <button id="bootLang" type="button" title="${t.langTitle}">${t.langToggle}</button>
+          <button id="bootTheme" type="button"></button>
+        </div>
+        <div class="boot">
+          <h2>${t.bootTitle}</h2>
+          <p>${t.bootSub}</p>
+          ${errHtml}
+          <div class="boot-drop" id="bootDrop">
+            <strong>${t.bootDropTitle}</strong>
+            <small>${t.bootDropSub}</small>
+          </div>
+          <div class="boot-actions">
+            <label class="boot-btn primary">${t.bootPickImgs}<input type="file" id="bootImgs" accept="image/*" multiple hidden></label>
+            <label class="boot-btn">${t.bootPickData}<input type="file" id="bootData" accept=".js,.json,application/json" hidden></label>
+          </div>
+          <p class="boot-hint">${t.bootHint}</p>
+        </div>`;
+      window.__REDLINE_SYNC_THEME__();
+      wrap.querySelector("#bootLang").addEventListener("click", () => window.__REDLINE_TOGGLE_LANG__());
+      wrap.querySelector("#bootTheme").addEventListener("click", () => window.__REDLINE_TOGGLE_THEME__());
+      const bootEl = wrap.querySelector(".boot");
+      bootEl.addEventListener("dragover", (e) => { e.preventDefault(); });
+      bootEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const files = [...e.dataTransfer.files];
+        const imgs = files.filter((f) => f.type.startsWith("image/"));
+        const data = files.find((f) => /\.(js|json)$/i.test(f.name));
+        if (data) { readDataFile(data); return; }
+        if (imgs.length) startFromImages(imgs);
+      });
+      wrap.querySelector("#bootImgs").addEventListener("change", (e) => {
+        const imgs = [...e.target.files].filter((f) => f.type.startsWith("image/"));
+        e.target.value = "";
+        if (imgs.length) startFromImages(imgs);
+      });
+      wrap.querySelector("#bootData").addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (f) readDataFile(f);
+      });
+    }
 
     function parseDataText(text) {
       const trimmed = text.trim();
@@ -1108,18 +1348,19 @@ function boot() {
         try {
           const parsed = parseDataText(String(fr.result));
           if (!parsed || !Array.isArray(parsed.shots) || parsed.shots.length === 0) {
-            throw new Error("缺少有效的 shots 数组");
+            throw new Error(T().missingShots);
           }
           launchPayload(parsed);
         } catch (err) {
-          alert("数据文件解析失败：" + err.message);
+          alert(T().parseErrPrefix + err.message);
         }
       };
       fr.readAsText(file);
     }
 
     function startFromImages(files) {
-      const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, "zh"));
+      const t = T();
+      const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name));
       const readers = sorted.map((f) => new Promise((resolve) => {
         const fr = new FileReader();
         fr.onload = () => resolve({ name: f.name, url: String(fr.result) });
@@ -1134,33 +1375,35 @@ function boot() {
             w: img.naturalWidth,
             h: img.naturalHeight,
             name: item.name.replace(/\.[^.]+$/, ""),
-            group: "导入",
+            group: t.importedGroup,
             issues: [],
           });
           img.onerror = () => resolve({
             id: String(i + 1).padStart(2, "0"),
             file: item.url, w: 0, h: 0,
             name: item.name.replace(/\.[^.]+$/, ""),
-            group: "导入", issues: [],
+            group: t.importedGroup, issues: [],
           });
           img.src = item.url;
         }));
         Promise.all(sized).then((shots) => {
-          launchPayload({ meta: { title: "评审板", viewports: "", dir: "" }, shots });
+          launchPayload({ meta: { title: t.defaultBoardTitle, viewports: "", dir: "" }, shots });
         });
       });
     }
+
+    window.__REDLINE_ON_LANG__ = renderBoot;
+    renderBoot();
     return;
   }
 
   DATA.forEach((s, idx) => {
     if (!Array.isArray(s.issues)) s.issues = [];
     if (!s.id) s.id = String(idx + 1).padStart(2, "0");
-    if (!s.name) s.name = s.file || `截图 ${s.id}`;
-    if (!s.group) s.group = "默认";
+    if (!s.name) s.name = s.file || T().shotFallback(s.id);
+    if (!s.group) s.group = T().defaultGroup;
   });
 
-  const SEV_UI = { critical: "致命", high: "高", medium: "中", low: "低" };
   const SEV_EXPORT = { critical: "CRITICAL", high: "HIGH", medium: "MEDIUM", low: "LOW" };
   const STORE_KEY = "redline::" + (META.title || "default");
 
@@ -1246,7 +1489,7 @@ function boot() {
         flashSaved();
       } catch (e) {
         const t = document.getElementById("saveText");
-        if (t) t.textContent = "保存失败";
+        if (t) t.textContent = T().saveFailed;
       }
     };
     if (immediate) doSave(); else saveTimer = setTimeout(doSave, 240);
@@ -1255,9 +1498,9 @@ function boot() {
     const dot = document.getElementById("saveDot"), txt = document.getElementById("saveText");
     if (!dot || !txt) return;
     dot.classList.add("flash");
-    txt.textContent = "已保存";
+    txt.textContent = T().saved;
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { dot.classList.remove("flash"); txt.textContent = "自动保存"; }, 1100);
+    flashTimer = setTimeout(() => { dot.classList.remove("flash"); txt.textContent = T().autoSaved; }, 1100);
   }
 
   function issueState(id) { return state.issues[resolveId(id)] || { accepted: false, note: "" }; }
@@ -1312,9 +1555,7 @@ function boot() {
     return { total, accepted, open: total - accepted, regionCount, regionNotes };
   }
   function renderCounter() {
-    const c = counts();
-    document.getElementById("counter").innerHTML =
-      `采纳 <b>${c.accepted}</b>/${c.total} · 框 <b>${c.regionCount}</b> · 未处理 ${c.open}`;
+    document.getElementById("counter").innerHTML = T().counterHtml(counts());
   }
 
   /* ── 缩放控制 ── */
@@ -1362,13 +1603,14 @@ function boot() {
   }
 
   function renderSidebarMeta(metaEl, p) {
+    const t = T();
     metaEl.innerHTML = "";
-    if (p.framed) metaEl.appendChild(el("span", "sb-tag reg", `框 ${p.framed}`));
-    if (p.crit) metaEl.appendChild(el("span", "sb-tag crit", "致命"));
+    if (p.framed) metaEl.appendChild(el("span", "sb-tag reg", t.sbBoxTag(p.framed)));
+    if (p.crit) metaEl.appendChild(el("span", "sb-tag crit", t.sbCritTag));
     if (p.total > 0) {
       metaEl.appendChild(el("span", "sb-tag num" + (p.done ? " done" : ""), `${p.handled}/${p.total}`));
     } else if (!p.framed) {
-      metaEl.appendChild(el("span", null, "无条目"));
+      metaEl.appendChild(el("span", null, t.sbNoItems));
     }
   }
 
@@ -1377,7 +1619,7 @@ function boot() {
     box.innerHTML = "";
     ref.sidebarItems.clear();
     const list = visibleShots();
-    if (list.length === 0) { box.appendChild(el("div", "empty-note", "没有匹配的截图")); return; }
+    if (list.length === 0) { box.appendChild(el("div", "empty-note", T().sbEmpty)); return; }
     let lastGroup = null;
     list.forEach((shot) => {
       if (shot.group !== lastGroup) {
@@ -1437,7 +1679,7 @@ function boot() {
     if (node) {
       node.classList.toggle("accepted", !!st.accepted);
       const ck = node.querySelector(".check-text");
-      if (ck) ck.textContent = st.accepted ? "已采纳" : "采纳";
+      if (ck) ck.textContent = st.accepted ? T().accepted : T().accept;
     }
   }
 
@@ -1468,8 +1710,8 @@ function boot() {
       b.style.width = (issue.b[2] * 100) + "%";
       b.style.height = (issue.b[3] * 100) + "%";
       b.dataset.issueId = issue.id;
-      b.title = issue.alias ? `${issue.where}（同 ${issue.alias}）` : issue.where;
-      b.appendChild(el("span", "badge", issue.alias ? "同" : issue.id.replace(/^\d+-/, "").toUpperCase()));
+      b.title = issue.alias ? `${issue.where} (${T().sameAs} ${issue.alias})` : issue.where;
+      b.appendChild(el("span", "badge", issue.alias ? T().aliasBadge : issue.id.replace(/^\d+-/, "").toUpperCase()));
       b.addEventListener("mouseenter", () => { hover = { kind: "issue", id: issue.id }; applyHover(); });
       b.addEventListener("mouseleave", () => { hover = null; applyHover(); });
       layerEl.appendChild(b);
@@ -1600,10 +1842,11 @@ function boot() {
     if (head && head.querySelector(".n")) head.querySelector(".n").textContent = String(regions.length);
 
     if (regions.length === 0) {
-      holder.appendChild(el("div", "empty-note", "暂无框选"));
+      holder.appendChild(el("div", "empty-note", T().noBoxes));
       return;
     }
     regions.forEach((r, idx) => {
+      const t = T();
       const item = el("div", "region-item");
       item.dataset.regionId = r.id;
 
@@ -1613,7 +1856,7 @@ function boot() {
       headRow.appendChild(el("span", "coord-text", `x${px.x} y${px.y} · ${px.w}×${px.h}px`));
       headRow.appendChild(el("span", "spacer"));
 
-      const jump = el("button", "link-btn", "定位");
+      const jump = el("button", "link-btn", t.locate);
       jump.type = "button";
       jump.addEventListener("click", () => {
         sel = { kind: "region", id: r.id };
@@ -1623,7 +1866,7 @@ function boot() {
       });
       headRow.appendChild(jump);
 
-      const del = el("button", "sm danger-ghost", "删除");
+      const del = el("button", "sm danger-ghost", t.del);
       del.type = "button";
       del.addEventListener("click", () => {
         const arr = regionsOf(shot.id);
@@ -1636,7 +1879,7 @@ function boot() {
       item.appendChild(headRow);
 
       const ta = document.createElement("textarea");
-      ta.placeholder = "填写问题描述";
+      ta.placeholder = t.notePlaceholder;
       ta.value = r.note || "";
       ta.addEventListener("input", () => { r.note = ta.value; save(); renderCounter(); });
       ta.addEventListener("focus", () => { sel = { kind: "region", id: r.id }; applySel(); });
@@ -1652,13 +1895,14 @@ function boot() {
 
   /* ── 右侧检查器 ── */
   function buildSide(shot) {
+    const t = T();
     const box = document.getElementById("sideScroll");
     box.innerHTML = "";
     ref.issueNodes.clear();
 
     const b1 = el("div", "block");
     const h1 = el("div", "block-head");
-    h1.appendChild(el("span", null, "我的框"));
+    h1.appendChild(el("span", null, t.myBoxes));
     h1.appendChild(el("span", "n", String(regionsOf(shot.id).length)));
     b1.appendChild(h1);
     const regionList = el("div");
@@ -1669,13 +1913,13 @@ function boot() {
 
     const b2 = el("div", "block");
     const h2 = el("div", "block-head");
-    h2.appendChild(el("span", null, "问题清单"));
+    h2.appendChild(el("span", null, t.issueList));
     h2.appendChild(el("span", "n", String(realIssues(shot).length)));
     b2.appendChild(h2);
 
     const real = realIssues(shot);
     if (real.length === 0) {
-      b2.appendChild(el("div", "empty-note", "暂无预置问题"));
+      b2.appendChild(el("div", "empty-note", t.noIssues));
     }
 
     real.forEach((issue) => {
@@ -1686,10 +1930,10 @@ function boot() {
 
       const title = el("div", "issue-title");
       title.appendChild(el("span", "issue-id", issue.id));
-      title.appendChild(el("span", "sev " + issue.sev, SEV_UI[issue.sev] || issue.sev));
+      title.appendChild(el("span", "sev " + issue.sev, t.sev[issue.sev] || issue.sev));
       title.appendChild(el("span", "issue-where", issue.where));
       if (issue.b) {
-        const jump = el("button", "link-btn", "定位");
+        const jump = el("button", "link-btn", t.locate);
         jump.type = "button";
         jump.addEventListener("click", () => {
           sel = { kind: "issue", id: issue.id };
@@ -1736,12 +1980,12 @@ function boot() {
       path.setAttribute("stroke-linejoin", "round");
       ico.appendChild(path);
       checkLabel.appendChild(ico);
-      checkLabel.appendChild(el("span", "check-text", st.accepted ? "已采纳" : "采纳"));
+      checkLabel.appendChild(el("span", "check-text", st.accepted ? t.accepted : t.accept));
       actions.appendChild(checkLabel);
       node.appendChild(actions);
 
       const note = document.createElement("textarea");
-      note.placeholder = "补充备注";
+      note.placeholder = t.issueNotePlaceholder;
       note.value = st.note || "";
       note.addEventListener("input", () => {
         const cur = issueState(issue.id);
@@ -1764,7 +2008,7 @@ function boot() {
     if (dup.length) {
       const b2b = el("div", "block");
       const h2b = el("div", "block-head");
-      h2b.appendChild(el("span", null, "同问题重复出现"));
+      h2b.appendChild(el("span", null, t.dupHeading));
       h2b.appendChild(el("span", "n", String(dup.length)));
       b2b.appendChild(h2b);
       dup.forEach((issue) => {
@@ -1775,7 +2019,7 @@ function boot() {
         title.appendChild(el("span", "issue-id", issue.id));
         title.appendChild(el("span", "issue-where", issue.where));
         if (issue.b) {
-          const jump = el("button", "link-btn", "定位");
+          const jump = el("button", "link-btn", t.locate);
           jump.type = "button";
           jump.addEventListener("click", () => {
             sel = { kind: "issue", id: issue.id };
@@ -1791,7 +2035,7 @@ function boot() {
         }
         node.appendChild(title);
         const refLine = el("div", "issue-ref");
-        refLine.appendChild(el("span", null, "同"));
+        refLine.appendChild(el("span", null, t.sameAs));
         const link = el("button", "ref-link", issue.alias);
         link.type = "button";
         link.addEventListener("click", (e) => {
@@ -1810,7 +2054,7 @@ function boot() {
           }, switched ? 120 : 0);
         });
         refLine.appendChild(link);
-        refLine.appendChild(el("span", null, "状态跟随主条目"));
+        refLine.appendChild(el("span", null, t.followsPrimary));
         node.appendChild(refLine);
         node.addEventListener("mouseenter", () => { hover = { kind: "issue", id: issue.id }; applyHover(); });
         node.addEventListener("mouseleave", () => { hover = null; applyHover(); });
@@ -1822,10 +2066,10 @@ function boot() {
 
     const b3 = el("div", "block");
     const h3 = el("div", "block-head");
-    h3.appendChild(el("span", null, "额外评价"));
+    h3.appendChild(el("span", null, t.extraNotes));
     b3.appendChild(h3);
     const ta = document.createElement("textarea");
-    ta.placeholder = "补充评价";
+    ta.placeholder = t.extraPlaceholder;
     ta.value = shotNote(shot.id);
     ta.addEventListener("input", () => { state.shots[shot.id] = ta.value; save(); });
     b3.appendChild(ta);
@@ -1839,7 +2083,7 @@ function boot() {
 
     document.getElementById("wNo").textContent = shot.id;
     document.getElementById("wName").textContent = shot.name;
-    const fileLabel = /^(data:|blob:)/i.test(shot.file) ? "导入图片" : shot.file;
+    const fileLabel = /^(data:|blob:)/i.test(shot.file) ? T().importedImg : shot.file;
     document.getElementById("wFile").textContent = (shot.w && shot.h) ? `${fileLabel} · ${shot.w}×${shot.h}` : fileLabel;
     document.getElementById("wInvalid").style.display = shot.invalid ? "" : "none";
     document.getElementById("btnPrev").disabled = current === 0;
@@ -1898,15 +2142,16 @@ function boot() {
   }
 
   function buildMarkdown() {
+    const t = T();
     const L = [];
     const c = counts();
-    L.push(`# ${META.title || "UI 评审"}`);
+    L.push(`# ${META.title || t.mdDefaultTitle}`);
     L.push("");
-    if (META.commit) L.push(`- 版本：\`${META.commit}\``);
-    if (META.viewports) L.push(`- 视口：${META.viewports}`);
-    L.push(`- 统计：采纳 ${c.accepted}/${c.total}，框 ${c.regionCount} 个（含评论 ${c.regionNotes}），未处理 ${c.open}`);
+    if (META.commit) L.push(t.mdVersion(META.commit));
+    if (META.viewports) L.push(t.mdViewports(META.viewports));
+    L.push(t.mdStats(c));
     L.push("");
-    L.push("> 框坐标格式：`框N @ x,y · w×h px`，以截图左上角为原点。");
+    L.push(t.mdLegend);
     L.push("");
 
     let lastGroup = null;
@@ -1925,47 +2170,45 @@ function boot() {
 
       if (shot.group !== lastGroup) { lastGroup = shot.group; L.push(`## ${shot.group}`); L.push(""); }
       L.push(`### ${shot.id} ${shot.name}`);
-      const fileRef = /^(data:|blob:)/i.test(shot.file) ? `导入图片 ${shot.name}` : `\`${shot.file}\``;
+      const fileRef = /^(data:|blob:)/i.test(shot.file) ? t.mdImportedRef(shot.name) : `\`${shot.file}\``;
       L.push(`${fileRef} (${shot.w || 0}×${shot.h || 0})`);
       L.push("");
 
       if (regions.length) {
-        L.push("**我圈的框：**");
+        L.push(t.mdMyBoxes);
         L.push("");
         regions.forEach((r, idx) => {
           const px = pxOf(shot, r);
-          L.push(`- **框${idx + 1}** @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`（相对 ${(r.x * 100).toFixed(1)}%, ${(r.y * 100).toFixed(1)}%，尺寸 ${(r.w * 100).toFixed(1)}%×${(r.h * 100).toFixed(1)}%）`);
+          L.push(t.mdBoxLine(idx + 1, px, r));
           if (r.note && r.note.trim()) {
             L.push(`  - ${r.note.trim().replace(/\n/g, "\n  - ")}`);
           } else {
-            L.push("  - （无备注）");
+            L.push(t.mdNoNote);
           }
         });
         L.push("");
       }
 
       if (picked.length) {
-        L.push("**问题清单：**");
+        L.push(t.mdIssues);
         L.push("");
         picked.forEach((issue) => {
           const st = issueState(issue.id);
           const mark = st.accepted ? "x" : " ";
-          const tag = st.accepted ? "采纳" : "备注";
+          const tag = st.accepted ? t.mdTagAccepted : t.mdTagNote;
           const px = pxOfBox(shot, issue.b);
-          const coordText = px
-            ? ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`（相对 ${(issue.b[0] * 100).toFixed(1)}%, ${(issue.b[1] * 100).toFixed(1)}%，尺寸 ${(issue.b[2] * 100).toFixed(1)}%×${(issue.b[3] * 100).toFixed(1)}%）`
-            : "";
+          const coordText = px ? t.mdIssueCoord(px, issue.b) : "";
           L.push(`- [${mark}] \`${issue.id}\` [${SEV_EXPORT[issue.sev] || issue.sev}] ${tag} — ${issue.where}${coordText}`);
-          L.push(`  - 问题：${issue.problem}`);
-          L.push(`  - 建议：${issue.fix}`);
-          if (st.note && st.note.trim()) L.push(`  - 我的备注：${st.note.trim()}`);
+          L.push(t.mdProblem(issue.problem));
+          L.push(t.mdFix(issue.fix));
+          if (st.note && st.note.trim()) L.push(t.mdMyNote(st.note.trim()));
           const also = (ALIASES_OF[issue.id] || []).map((aid) => {
             const hit = findIssue(aid);
             if (!hit) return null;
             const px = pxOfBox(hit.shot, hit.issue.b);
-            return px ? `${aid}（\`${hit.shot.file}\` @ x${px.x} y${px.y} · ${px.w}×${px.h}px）` : aid;
+            return px ? t.mdAlsoItem(aid, hit.shot.file, px) : aid;
           }).filter(Boolean);
-          if (also.length) L.push(`  - 同问题也出现于：${also.join("、")}`);
+          if (also.length) L.push(t.mdAlso(also));
         });
         L.push("");
       }
@@ -1973,15 +2216,15 @@ function boot() {
       if (echoes.length) {
         echoes.forEach((issue) => {
           const px = pxOfBox(shot, issue.b);
-          L.push(`- \`${issue.id}\`（采纳，同 \`${issue.alias}\`）${px ? ` @ \`x${px.x} y${px.y} · ${px.w}×${px.h}px\`` : ""}`);
+          L.push(t.mdEcho(issue.id, issue.alias, px));
         });
         L.push("");
       }
 
-      if (sn && sn.trim()) { L.push(`**额外评价：** ${sn.trim()}`); L.push(""); }
+      if (sn && sn.trim()) { L.push(t.mdExtra(sn.trim())); L.push(""); }
     });
 
-    if (c.open > 0) L.push(`> 未处理的 ${c.open} 条按「暂不改动」处理。`);
+    if (c.open > 0) L.push(t.mdOpenNote(c.open));
     return L.join("\n");
   }
 
@@ -2030,9 +2273,52 @@ function boot() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  /* ── 事件 ── */
+  function applyStaticI18n() {
+    const t = T();
+    document.getElementById("pageTitle").textContent = META.title || t.appTitle;
+    document.title = META.title || t.appTitle;
+    const bits = [];
+    if (META.commit) bits.push(META.commit);
+    if (META.viewports) bits.push(META.viewports);
+    bits.push(t.shotsCount(DATA.length));
+    document.getElementById("metaLine").textContent = bits.join(" · ");
+    document.getElementById("saveText").textContent = t.autoSaved;
+    const langBtn = document.getElementById("btnLang");
+    langBtn.textContent = t.langToggle;
+    langBtn.title = t.langTitle;
+    document.getElementById("btnReset").textContent = t.reset;
+    document.getElementById("btnExport").textContent = t.exportBtn;
+    document.getElementById("search").placeholder = t.searchPlaceholder;
+    const fMap = { all: t.filterAll, todo: t.filterTodo, framed: t.filterFramed, done: t.filterDone };
+    document.querySelectorAll("#filters button").forEach((b) => {
+      if (fMap[b.dataset.filter]) b.textContent = fMap[b.dataset.filter];
+    });
+    document.getElementById("wInvalid").textContent = t.invalidShot;
+    document.getElementById("btnPrev").textContent = t.prev;
+    document.getElementById("btnNext").textContent = t.next;
+    document.getElementById("btnZoomFit").textContent = t.zoomFit;
+    document.getElementById("btnZoomOut").title = t.zoomOut;
+    document.getElementById("btnZoomReset").title = t.zoomReset;
+    document.getElementById("btnZoomIn").title = t.zoomIn;
+    document.getElementById("legMine").textContent = t.legMine;
+    document.getElementById("legIssues").textContent = t.legIssues;
+    document.getElementById("legDup").textContent = t.legDup;
+    document.getElementById("btnClearRegions").textContent = t.clearBoxes;
+    document.getElementById("modalTitle").textContent = t.modalTitle;
+    document.getElementById("btnCopy").textContent = t.copy;
+    document.getElementById("btnDownloadMd").textContent = t.downloadMd;
+    document.getElementById("btnDownloadJson").textContent = t.downloadJson;
+    document.getElementById("btnCloseModal").textContent = t.close;
+    window.__REDLINE_SYNC_THEME__();
+  }
+
+  /* ── Events ── */
+  document.getElementById("btnLang").addEventListener("click", () => {
+    window.__REDLINE_TOGGLE_LANG__();
+  });
+
   document.getElementById("btnTheme").addEventListener("click", () => {
-    if (window.__REDLINE_TOGGLE_THEME__) window.__REDLINE_TOGGLE_THEME__();
+    window.__REDLINE_TOGGLE_THEME__();
   });
 
   document.getElementById("btnZoomFit").addEventListener("click", () => { zoomMode = "fit"; applyZoom(); });
@@ -2069,7 +2355,7 @@ function boot() {
     const shot = DATA[current];
     const n = regionsOf(shot.id).length;
     if (!n) return;
-    if (!confirm(`清空这张图上的 ${n} 个框？`)) return;
+    if (!confirm(T().confirmClearBoxes(n))) return;
     state.regions[shot.id] = [];
     sel = null;
     save(); renderCounter(); rebuildRegions(shot); updateSidebarItem(shot);
@@ -2077,15 +2363,14 @@ function boot() {
 
   document.getElementById("btnExport").addEventListener("click", () => {
     const c = counts();
-    document.getElementById("modalHint").textContent =
-      `采纳 ${c.accepted}/${c.total} 条，框 ${c.regionCount} 个（含评论 ${c.regionNotes}）。`;
+    document.getElementById("modalHint").textContent = T().modalHint(c);
     document.getElementById("modalText").value = buildMarkdown();
     document.getElementById("modal").classList.add("on");
   });
   document.getElementById("btnCopy").addEventListener("click", async () => {
     const ta = document.getElementById("modalText");
-    try { await navigator.clipboard.writeText(ta.value); toast("已复制"); }
-    catch (e) { ta.select(); document.execCommand("copy"); toast("已复制"); }
+    try { await navigator.clipboard.writeText(ta.value); toast(T().copied); }
+    catch (e) { ta.select(); document.execCommand("copy"); toast(T().copied); }
   });
   document.getElementById("btnDownloadMd").addEventListener("click", () => {
     download("ui-review.md", document.getElementById("modalText").value, "text/markdown");
@@ -2123,26 +2408,28 @@ function boot() {
   });
 
   document.getElementById("btnReset").addEventListener("click", () => {
-    if (!confirm("清空全部勾选、框、备注与评价？")) return;
+    if (!confirm(T().confirmReset)) return;
     state = { issues: {}, shots: {}, regions: {}, cursor: 0 };
     sel = null; hover = null;
     save(true);
     current = 0;
     buildSidebar();
     renderWork();
-    toast("已重置");
+    toast(T().resetDone);
   });
 
-  /* ── 启动 ── */
-  if (window.__REDLINE_SYNC_THEME__) window.__REDLINE_SYNC_THEME__();
-  document.getElementById("pageTitle").textContent = META.title || "Redline 评审板";
-  document.title = META.title || "Redline 评审板";
-  const bits = [];
-  if (META.commit) bits.push(META.commit);
-  if (META.viewports) bits.push(META.viewports);
-  bits.push(`${DATA.length} 张图`);
-  document.getElementById("metaLine").textContent = bits.join(" · ");
+  window.__REDLINE_ON_LANG__ = () => {
+    applyStaticI18n();
+    buildSidebar();
+    renderWork();
+    if (document.getElementById("modal").classList.contains("on")) {
+      document.getElementById("modalHint").textContent = T().modalHint(counts());
+      document.getElementById("modalText").value = buildMarkdown();
+    }
+  };
 
+  /* ── Startup ── */
+  applyStaticI18n();
   load();
   current = Math.min(Math.max(0, state.cursor || 0), DATA.length - 1);
   buildSidebar();

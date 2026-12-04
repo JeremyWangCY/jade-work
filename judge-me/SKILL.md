@@ -1,22 +1,22 @@
 ---
 name: judge-me
-description: "独立评审驱动的迭代开发。用于复杂任务的 Worker + Judge 改进闭环，或 Best-of-N 多方案择优。"
+description: "Independent-review-driven iterative development. Use for Worker + Judge quality improvement loops or Best-of-N multi-branch selection on complex tasks."
 ---
 
 # Judge Me
 
-让 Worker 做，让 Judge 判；只保留经独立评审证明更好的版本。
+Let the Worker build and the Judge decide; keep only versions proven better by independent review.
 
-## 1. 分工与验收
+## 1. Roles & Acceptance Criteria
 
-- **Worker** 执行任务、提交产物与验证证据，依据评审修改。
-- **Judge** 每次在全新独立上下文中评审，只接收原始需求、固定评分标准、候选产物、验证材料与当前基线得分（初评为 `null`）；不继承 Worker 对话，不参与实现。
-- **调度者** 管理版本、评分与采纳，并校验 Judge 评分与计算一致性。禁止用同一 Agent 在同一上下文内反复自改代替独立评审。
-- 开始前固定验收条件、评分维度、权重、达标线与轮次上限。默认达标线 `0.90`，初版基线后最多修改 `5` 轮；用户指定时覆盖默认值。
+- **Worker** executes the task, submits artifacts and verification evidence, and revises based on feedback.
+- **Judge** evaluates each version in a fresh, isolated context, receiving only the original requirements, fixed rubric, candidate artifact, verification evidence, and current baseline score (`null` on initial review). The Judge never inherits Worker conversation history and never implements changes.
+- **Orchestrator** manages versions, scoring, and adoption, and validates JSON and score math. Never let the same agent self-edit repeatedly inside one context in place of independent judging.
+- Fix acceptance criteria, scoring dimensions, weights, target score, and round limit before starting. Defaults: target score `0.90`, up to `5` modification rounds after the initial baseline (`v1`); user-specified values override defaults.
 
-## 2. JSON 评分
+## 2. JSON Scoring
 
-Judge 先按验收标准独立评分，再对照调度者提供的当前基线得分（`previous_score`）计算 `delta`；只输出 JSON：
+The Judge scores the candidate independently against the rubric first, then fills comparison fields against the orchestrator-supplied baseline score (`previous_score`). Output JSON only:
 
 ```json
 {
@@ -24,44 +24,44 @@ Judge 先按验收标准独立评分，再对照调度者提供的当前基线�
   "total_score": 0.85,
   "dimensions": { "correctness": 0.85, "robustness": 0.80, "quality": 0.90 },
   "deductions": [
-    { "dimension": "correctness", "reason": "遗漏一项验收要求", "evidence": "需求第 3 条未实现" },
-    { "dimension": "robustness", "reason": "空输入未处理", "evidence": "空输入测试失败" },
-    { "dimension": "quality", "reason": "重复逻辑影响维护", "evidence": "两个入口包含相同处理流程" }
+    { "dimension": "correctness", "reason": "Missing one acceptance requirement", "evidence": "Requirement #3 is unimplemented" },
+    { "dimension": "robustness", "reason": "Empty input unhandled", "evidence": "Empty-input unit test failed" },
+    { "dimension": "quality", "reason": "Duplicated handler logic", "evidence": "Two entrypoints share identical flow" }
   ],
-  "suggestions": ["补齐遗漏要求", "覆盖空输入用例", "提取重复逻辑"],
+  "suggestions": ["Implement requirement #3", "Cover empty-input test case", "Extract shared helper"],
   "blocking_issues": [],
   "previous_score": 0.80,
   "delta": 0.05
 }
 ```
 
-约束：
-- 分项与总分均为 `0~1`。默认维度为 `correctness`、`robustness`、`quality` 等权平均；另定维度或权重时须在开始前固定并整轮沿用。
-- 每个失分维度（`< 1`）必须在 `deductions` 有可定位证据，并在 `suggestions` 给出可执行建议；满分时可为 `[]`。未验证或缺乏证据的项不得判为通过，应记入 `deductions`（必要时记入 `blocking_issues`）并标明「未验证」。
-- `blocking_issues` 为字符串数组，列出阻止采纳的严重缺陷（如核心功能缺失、构建/关键测试失败、安全或数据风险）；无阻断时为 `[]`。
-- 初评的 `previous_score`、`delta` 均为 `null`；复评时 `delta = total_score - previous_score`。
-- 无效 JSON、缺少必填字段、分值越界或 `total_score` / `delta` 计算不一致时，交回 Judge 修正，不进入采纳判断。
+Constraints:
+- All dimension scores and `total_score` are in `0~1`. Default dimensions are `correctness`, `robustness`, and `quality` (equal-weighted average); any custom dimensions or weights must be fixed before start and kept constant throughout.
+- Every dimension scoring `< 1` must have locatable evidence in `deductions` and an actionable item in `suggestions` (`[]` when all dimensions are `1.0`). Unverified or un-evidenced items must never pass—record them in `deductions` (and `blocking_issues` when critical) marked `unverified`.
+- `blocking_issues` is a string array listing severe defects that block adoption (missing core functionality, build/critical test failures, security or data-loss risks); `[]` when none.
+- Initial baseline review sets `previous_score: null` and `delta: null`; re-reviews compute `delta = total_score - previous_score`.
+- Invalid JSON, missing required fields, out-of-range scores, or inconsistent `total_score` / `delta` math are returned to the Judge for correction and never enter adoption decisions.
 
-## 3. 改进闭环
+## 3. Improvement Loop
 
-1. **建立基线**：Worker 提交初版，保存可恢复快照；Judge 独立初评，记录版本与得分。若初版已达标且 `blocking_issues` 为空，直接按第 5 步交付。
-2. **生成候选**：Worker 从当前已采纳基线出发，按反馈修改，说明每项修复与验证结果。
-3. **独立复评**：新上下文的 Judge 使用相同需求、标准与验证条件评分，对照已采纳基线得分计算 `delta`。
-4. **采纳或回退**：当 `blocking_issues` 为空且 `delta > 0`（或当前基线仍含阻断性缺陷、本轮清零阻断性缺陷且 `delta >= 0`）时，采纳并更新基线；否则保留原基线、回退本轮改动。下一轮始终从已采纳基线出发，不从被拒版本出发。
-5. **停止并交付**：满足以下任一条件即停止：
-   - 当前基线 `total_score >= 达标线` 且 `blocking_issues` 为空（达标完成）；
-   - 连续两轮修改的基线得分净增益均小于 `0.02`（未采纳轮次记为 `0`；收敛停止）；
-   - 达到最大修改轮次（超限停止）。
-   交付当前已采纳基线版本、完整评分记录与剩余问题；明确标注是否达标（收敛或超限不等于达标；若基线仍含未解决的阻断性缺陷，须如实报告未通过）。
+1. **Establish Baseline**: Worker submits initial version (`v1`) and saves a recoverable snapshot; Judge scores independently and records version and score. If `v1` already meets the target score with empty `blocking_issues`, deliver directly via Step 5.
+2. **Generate Candidate**: Worker modifies starting from the currently adopted baseline, documenting each fix and verification result.
+3. **Independent Re-review**: A fresh-context Judge scores using identical requirements, rubric, and verification conditions, computing `delta` against the adopted baseline.
+4. **Adopt or Revert**: Adopt and update the baseline only when `blocking_issues` is empty and `delta > 0` (or when the current baseline still has blocking issues and this round clears all `blocking_issues` with `delta >= 0`). Otherwise keep the current baseline and revert this round's changes. Always start the next round from the adopted baseline, never from a reverted candidate.
+5. **Stop & Deliver**: Stop when any condition holds:
+   - Adopted baseline `total_score >= target` with empty `blocking_issues` (Passed);
+   - Net baseline gain is `< 0.02` for 2 consecutive modification rounds (unadopted rounds count as `0`; Converged);
+   - Max modification rounds reached (Limit reached).
+   Deliver the adopted baseline version, full scoring history, and remaining issues; explicitly report pass/fail status (converged or limit-reached does not mean passing; if unresolved blocking issues remain, report as failed).
 
-快照与回退只作用于本任务改动（建议独立目录/worktree 或仅保存本任务变更快照），保留用户原有未提交修改；严禁执行全仓库破坏性重置。
+Snapshots and reverts must touch only task changes (use an isolated directory/worktree or task-scoped diff snapshot) and preserve existing uncommitted user edits; never run destructive repo-wide resets.
 
-## 4. 多分支并行（Best-of-N）
+## 4. Parallel Branches (Best-of-N)
 
-仅在需要比较不同方案时使用：
+Use only when comparing distinct approaches:
 
-1. 从同一初始状态或已采纳基线派多个 Worker 并行探索不同策略，各用独立目录或 worktree，避免覆盖彼此文件。
-2. 独立 Judge 按同一验收与评分标准统一评审；只输出 JSON，包含全部候选的评分对象（格式同第 2 节；无前置基线时各候选 `previous_score`、`delta` 为 `null`）及 `winner_version`（无合格候选时为 `null`）：
+1. Dispatch multiple Workers in parallel from the same initial state or adopted baseline using isolated directories or worktrees so edits do not collide.
+2. An independent Judge evaluates all candidates under the same rubric and outputs JSON only, containing each candidate's Section 2 scoring object (with `previous_score` and `delta` set to `null` if no prior baseline exists) plus `winner_version` (`null` when no candidate qualifies):
 
 ```json
 {
@@ -70,5 +70,5 @@ Judge 先按验收标准独立评分，再对照调度者提供的当前基线�
 }
 ```
 
-3. 只在 `blocking_issues` 为空的候选中选择最高分；同分优先保留现有合格基线（若已有），否则依次按最高 `correctness`（或主验收维度）、较低实现复杂度决胜。无合格候选时保留原基线或报告未达标，不拼接低分方案。
-4. 已有基线时，胜出候选仍须满足第 3 节采纳条件才能更新基线。若胜出版本已达标且无阻断性缺陷则直接交付；否则以当前已采纳最高分基线继续第 3 节闭环。落选产物归档处理，不删除用户原有文件。
+3. Select the highest-scoring candidate with empty `blocking_issues`. Break ties by keeping an existing qualified baseline (if present), then highest `correctness` (or primary acceptance dimension), then lower complexity. If no candidate qualifies, keep the baseline or report failure without stitching low-scoring drafts.
+4. When a baseline exists, the winner must still satisfy Section 3's adoption gate to update the baseline. If the adopted version meets the target score with no blocking issues, deliver directly; otherwise continue Section 3 from the highest-scoring adopted baseline. Archive losing branches without deleting user files.
