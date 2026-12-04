@@ -10,8 +10,10 @@
     if (localStorage.getItem("redline::theme") === "dark") {
       document.querySelector('meta[name="color-scheme"]').content = "dark";
     }
-    var lang = localStorage.getItem("redline::lang");
-    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    var ql = new URLSearchParams(location.search).get("lang");
+    var saved = localStorage.getItem("redline::lang");
+    var chosen = ql || saved || navigator.language || "en";
+    document.documentElement.lang = /^zh/i.test(chosen) ? "zh-CN" : "en";
   } catch (e) {}
 })();
 </script>
@@ -1189,10 +1191,14 @@
     }
   };
 
-  let lang = "en";
+  function normLang(v) { return /^zh/i.test(String(v || "")) ? "zh" : "en"; }
+  const qLang = new URLSearchParams(location.search).get("lang");
+  let savedLang = null;
   try {
-    if (localStorage.getItem("redline::lang") === "zh") lang = "zh";
+    const raw = localStorage.getItem("redline::lang");
+    if (raw === "en" || raw === "zh") savedLang = raw;
   } catch (e) {}
+  let lang = qLang ? normLang(qLang) : (savedLang || normLang(navigator.language));
   document.documentElement.lang = I18N[lang].htmlLang;
 
   const meta = document.querySelector('meta[name="color-scheme"]');
@@ -1216,28 +1222,35 @@
     } catch (e) {}
     syncThemeBtn();
   }
-  function setLang(next) {
-    lang = next === "zh" ? "zh" : "en";
+  function setLang(next, persist) {
+    lang = normLang(next);
     document.documentElement.lang = I18N[lang].htmlLang;
-    try {
-      if (lang === "zh") localStorage.setItem("redline::lang", "zh");
-      else localStorage.removeItem("redline::lang");
-    } catch (e) {}
+    if (persist !== false) {
+      savedLang = lang;
+      try { localStorage.setItem("redline::lang", lang); } catch (e) {}
+    }
     syncThemeBtn();
     if (window.__REDLINE_ON_LANG__) window.__REDLINE_ON_LANG__();
   }
-  function toggleLang() { setLang(lang === "en" ? "zh" : "en"); }
+  function applyMetaLang(metaLang) {
+    if (!metaLang || qLang || savedLang) return;
+    lang = normLang(metaLang);
+    document.documentElement.lang = I18N[lang].htmlLang;
+  }
+  function toggleLang() { setLang(lang === "en" ? "zh" : "en", true); }
 
   window.addEventListener("storage", (e) => {
     if (e.key === "redline::theme") {
       meta.content = e.newValue === "dark" ? "dark" : "light";
       syncThemeBtn();
     } else if (e.key === "redline::lang") {
-      setLang(e.newValue === "zh" ? "zh" : "en");
+      savedLang = (e.newValue === "en" || e.newValue === "zh") ? e.newValue : null;
+      setLang(savedLang || normLang(navigator.language), false);
     }
   });
   window.__REDLINE_T__ = T;
   window.__REDLINE_LANG__ = () => lang;
+  window.__REDLINE_APPLY_META_LANG__ = applyMetaLang;
   window.__REDLINE_TOGGLE_LANG__ = toggleLang;
   window.__REDLINE_SYNC_THEME__ = syncThemeBtn;
   window.__REDLINE_TOGGLE_THEME__ = toggleTheme;
@@ -1257,6 +1270,9 @@ function boot() {
     : null;
   const META = (window.REVIEW_DATA && window.REVIEW_DATA.meta) || {};
   const IMG_DIR = META.dir || "";
+  if (DATA && META.lang && window.__REDLINE_APPLY_META_LANG__) {
+    window.__REDLINE_APPLY_META_LANG__(META.lang);
+  }
 
   if (!DATA) {
     const appNodes = [...document.body.children];

@@ -22,6 +22,7 @@ window.REVIEW_DATA = {
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `title` | string | Yes | Displayed in the topbar and used as part of the `localStorage` key (`redline::<title>`). Changing the title starts a new review record. |
+| `lang` | string | No | Board UI language (`"en"` or `"zh"`). Used automatically when neither `?lang=` nor a manual toggle is set; falls back to browser language. |
 | `commit` | string | No | Version or commit hash shown in the topbar. |
 | `viewports` | string | No | Viewport summary, e.g. `Desktop 1440×900 / Mobile 390×844`. |
 | `dir` | string | No | Image directory prefix. Leave empty `""` when images sit next to `board.html`. |
@@ -95,6 +96,7 @@ Use `alias` only when the **same component** causes the **same bug** across page
 window.REVIEW_DATA = {
   meta: {
     title: "Acme Workspace v1.2 · UI Review",
+    lang: "en",
     commit: "a1b2c3d",
     viewports: "Desktop 1440×900 / Mobile 390×844",
     dir: "shots/",

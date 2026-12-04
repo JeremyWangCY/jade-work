@@ -38,7 +38,7 @@ A data file assigns `window.REVIEW_DATA`. See [Data Format](references/data-form
 
 ```js
 window.REVIEW_DATA = {
-  meta: { title: "Acme App v1.0 · UI Review", commit: "abc1234", viewports: "Desktop 1440×900", dir: "" },
+  meta: { title: "Acme App v1.0 · UI Review", lang: "en", commit: "abc1234", viewports: "Desktop 1440×900", dir: "" },
   shots: [
     { id: "01", file: "shot-01.png", w: 1440, h: 900, name: "Home · Hero", group: "Desktop",
       issues: [
@@ -50,6 +50,7 @@ window.REVIEW_DATA = {
 
 Key rules:
 
+- **Match the user's language**: Write all user-facing text (`meta.title`, `meta.viewports`, `shots[].name`, `shots[].group`, `issues[].where`, `issues[].problem`, `issues[].fix`) in the user's conversation language, and set `meta.lang` (e.g. `"en"` or `"zh"`) so `board.html` opens in the matching UI language automatically.
 - `b` is a normalized box `[x, y, w, h]`, all `0–1` relative to the top-left of the image. Never write pixel values.
 - `sev` must be one of `critical` / `high` / `medium` / `low`.
 - If the same issue appears on another screenshot, write `{ id: "05-b", alias: "01-a", where: "…", b: [...] }`: keeps its own box without duplicating description; accepted state follows the primary issue.
@@ -75,7 +76,7 @@ Board controls:
 | Toggle **Accept** | Marks a preset issue as accepted (unchecked = ignored) |
 | **Extra Notes** | Overall notes for the current screenshot |
 | **Fit** / `−` `100%` `+` | Zooms canvas (50%–250%) with exact coordinate mapping |
-| Topbar **Dark / Light** & **中文 / EN** | Switches theme (Light default) and UI language (EN default), persisted locally |
+| Topbar **Dark / Light** & **中文 / EN** | Switches theme (Light default) and UI language (follows `?lang=` → saved toggle → `meta.lang` → browser language) |
 
 All review state auto-saves to `localStorage` under `redline::<title>`. Click **Reset** to clear.
 
